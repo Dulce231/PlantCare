@@ -1,0 +1,30 @@
+using Microsoft.Extensions.Logging;
+using PlantCare.Services;
+using PlantCare.Pages;
+
+namespace PlantCare;
+
+public static class MauiProgram
+{
+    public static MauiApp CreateMauiApp()
+    {
+        var builder = MauiApp.CreateBuilder();
+        builder
+            .UseMauiApp<App>()
+            .ConfigureFonts(fonts => { });
+
+        builder.Services.AddSingleton<PlantStorageService>();
+        builder.Services.AddSingleton<PlantNetService>();
+        builder.Services.AddSingleton<PerenualService>();
+        builder.Services.AddSingleton<MainPage>();
+        builder.Services.AddSingleton<IdentifyPage>();
+        builder.Services.AddSingleton<MyPlantsPage>();
+        builder.Services.AddSingleton<SettingsPage>();
+        builder.Services.AddTransient<ResultPage>();
+
+#if DEBUG
+        builder.Logging.AddDebug();
+#endif
+        return builder.Build();
+    }
+}
