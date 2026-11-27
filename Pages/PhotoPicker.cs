@@ -58,15 +58,15 @@ public static class PhotoPicker
     }
 
     /// <summary>
-    /// Reduce la foto a 1600 px, la endereza según la orientación de la cámara y la comprime.
+    /// Reduce la foto a 1280 px, la endereza según la orientación de la cámara y la comprime.
     /// Así se envía rápido (unos cientos de KB en vez de varios MB) y Pl@ntNet la lee correctamente.
     /// </summary>
     private static MediaPickerOptions Options(int limit) => new()
     {
         SelectionLimit = limit,
-        MaximumWidth = 1600,
-        MaximumHeight = 1600,
-        CompressionQuality = 85,
+        MaximumWidth = 1280,
+        MaximumHeight = 1280,
+        CompressionQuality = 80,
         RotateImage = true,
         Title = "Foto de tu planta"
     };

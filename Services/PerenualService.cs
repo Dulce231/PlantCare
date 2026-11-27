@@ -5,12 +5,13 @@ namespace PlantCare.Services;
 
 public class PerenualService
 {
-    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(20) };
+    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(10) };
+    private static bool _keyRejected;
 
     /// <summary>Agrega cuidados de Perenual si hay clave integrada; si no, se quedan los cuidados generales.</summary>
     public async Task EnrichAsync(Plant plant)
     {
-        if (!ApiKeys.HasPerenual || plant.IsDemo) return;
+        if (!ApiKeys.HasPerenual || plant.IsDemo || _keyRejected) return;
         var apiKey = ApiKeys.Perenual;
 
         var query = Uri.EscapeDataString(plant.ScientificName);
@@ -18,7 +19,11 @@ public class PerenualService
         var listUrl = $"https://perenual.com/api/v2/species-list?key={encodedKey}&q={query}";
         using var listResponse = await _http.GetAsync(listUrl);
         if (!listResponse.IsSuccessStatusCode)
+        {
+            // Clave inválida: no se vuelve a consultar en esta sesión (ahorra tiempo en cada análisis).
+            if ((int)listResponse.StatusCode is 400 or 401 or 403 or 404) _keyRejected = true;
             throw new HttpRequestException($"Perenual respondió {(int)listResponse.StatusCode} al buscar la especie.");
+        }
 
         using var listDoc = JsonDocument.Parse(await listResponse.Content.ReadAsStringAsync());
         if (!listDoc.RootElement.TryGetProperty("data", out var data) ||

@@ -7,10 +7,18 @@ namespace PlantCare.Pages;
 public class ResultPage : ContentPage, IQueryAttributable
 {
     private readonly PlantStorageService _storage;
+    private readonly INaturalistService _inaturalist;
+    private readonly PerenualService _perenual;
+    private readonly ContentView _familySlot = new();
+    private readonly ContentView _careSlot = new();
+    private readonly ContentView _descriptionSlot = new();
+    private Task _details = Task.CompletedTask;
 
-    public ResultPage(PlantStorageService storage)
+    public ResultPage(PlantStorageService storage, INaturalistService inaturalist, PerenualService perenual)
     {
         _storage = storage;
+        _inaturalist = inaturalist;
+        _perenual = perenual;
         Title = "Tu planta";
         BackgroundColor = Ui.Background;
     }
@@ -24,6 +32,49 @@ public class ResultPage : ContentPage, IQueryAttributable
         }
         var saved = query.TryGetValue("saved", out var s) && s is true;
         Build(plant, saved);
+        // Una planta recién identificada se muestra al instante; la descripción y los cuidados llegan después.
+        if (!saved && !plant.IsDemo && string.IsNullOrWhiteSpace(plant.FullDescription))
+            _details = LoadDetails(plant);
+    }
+
+    private async Task LoadDetails(Plant plant)
+    {
+        _descriptionSlot.Content = Ui.Card(new HorizontalStackLayout
+        {
+            Spacing = 10,
+            Children =
+            {
+                new ActivityIndicator { IsRunning = true, Color = Ui.Primary, WidthRequest = 22, HeightRequest = 22 },
+                Ui.Muted("Buscando información sobre esta planta...", 14)
+            }
+        });
+
+        var care = Task.Run(async () =>
+        {
+            try { await _perenual.EnrichAsync(plant); }
+            catch { /* Los cuidados son opcionales: se quedan los generales. */ }
+        });
+        await Task.WhenAll(_inaturalist.EnrichAsync(plant), care);
+        if (plant.Description == new Plant().Description)
+            plant.Description = PlantDescription.Simplify(plant.CommonName, plant.ScientificName, plant.Family, null);
+
+        MainThread.BeginInvokeOnMainThread(() => FillDetails(plant));
+    }
+
+    private void FillDetails(Plant plant)
+    {
+        _familySlot.Content = string.IsNullOrWhiteSpace(plant.Family) ? null : Ui.Chip($"🌿 Familia {plant.Family}");
+        _careSlot.Content = new VerticalStackLayout
+        {
+            Spacing = 14,
+            Children =
+            {
+                Ui.InfoRow("💧", "Riego", plant.Watering),
+                Ui.InfoRow("☀️", "Luz", plant.Sunlight),
+                Ui.InfoRow("🌡️", "Temperatura", plant.Temperature)
+            }
+        };
+        _descriptionSlot.Content = Ui.DescriptionCard(plant.Description, plant.FullDescription);
     }
 
     private void Build(Plant plant, bool saved)
@@ -45,19 +96,17 @@ public class ResultPage : ContentPage, IQueryAttributable
         };
         children.Add(names);
 
-        if (!string.IsNullOrWhiteSpace(plant.Family))
-            children.Add(Ui.Chip($"🌿 Familia {plant.Family}"));
+        FillDetails(plant);
+        children.Add(_familySlot);
 
         if (plant.Confidence > 0 && plant.Confidence < 1)
             children.Add(ConfidenceCard(plant));
 
         children.Add(Ui.Section("Cuidados básicos"));
-        children.Add(Ui.InfoRow("💧", "Riego", plant.Watering));
-        children.Add(Ui.InfoRow("☀️", "Luz", plant.Sunlight));
-        children.Add(Ui.InfoRow("🌡️", "Temperatura", plant.Temperature));
+        children.Add(_careSlot);
 
         children.Add(Ui.Section("Sobre esta planta"));
-        children.Add(Ui.DescriptionCard(plant.Description, plant.FullDescription));
+        children.Add(_descriptionSlot);
 
         if (plant.Alternatives.Count > 0)
         {
@@ -117,6 +166,7 @@ public class ResultPage : ContentPage, IQueryAttributable
         Button? save = null;
         save = Ui.PrimaryButton("♡  Guardar en Mis plantas", async () =>
         {
+            await _details; // Se guarda con la descripción completa aunque se toque antes de que termine de cargar.
             await _storage.SavePlantAsync(plant);
             save!.Text = "✓  Guardada en Mis plantas";
             save.BackgroundColor = Ui.PrimaryDark;

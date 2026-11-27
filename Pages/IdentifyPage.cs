@@ -8,8 +8,6 @@ namespace PlantCare.Pages;
 public class IdentifyPage : ContentPage
 {
     private readonly PlantNetService _plantNet;
-    private readonly PerenualService _perenual;
-    private readonly INaturalistService _inaturalist;
     private readonly Grid _overlay;
     private readonly Border _photoFrame;
     private bool _busy;
@@ -21,11 +19,9 @@ public class IdentifyPage : ContentPage
         ("✨ Automático", "auto"), ("🍃 Hoja", "leaf"), ("🌸 Flor", "flower"), ("🍎 Fruto", "fruit"), ("🪵 Tronco", "bark")
     };
 
-    public IdentifyPage(PlantNetService plantNet, PerenualService perenual, INaturalistService inaturalist)
+    public IdentifyPage(PlantNetService plantNet)
     {
         _plantNet = plantNet;
-        _perenual = perenual;
-        _inaturalist = inaturalist;
         Title = "Identificar";
         this.AsTabRoot();
 
@@ -116,6 +112,7 @@ public class IdentifyPage : ContentPage
     private async Task Pick(bool camera)
     {
         if (_busy) return;
+        _plantNet.WarmUp();
         var photoPath = await PhotoPicker.PickAsync(this, camera);
         if (photoPath is null) return;
 
@@ -151,17 +148,12 @@ public class IdentifyPage : ContentPage
         };
     }
 
-    private async Task EnrichCare(Models.Plant plant)
-    {
-        try { await _perenual.EnrichAsync(plant); }
-        catch { /* Los cuidados son opcionales: se muestran los generales. */ }
-    }
-
     protected override void OnAppearing()
     {
         base.OnAppearing();
         // Al volver a esta pantalla (desde el resultado o la cámara) nunca debe quedar el aviso de carga.
         if (!_busy) _overlay.IsVisible = false;
+        _plantNet.WarmUp();
     }
 
     private async Task Identify(string photoPath)
@@ -171,12 +163,8 @@ public class IdentifyPage : ContentPage
         _overlay.IsVisible = true;
         try
         {
+            // Solo se espera a Pl@ntNet: la descripción y los cuidados se cargan ya en la pantalla del resultado.
             plant = await _plantNet.IdentifyAsync(photoPath, _organ);
-            // Descripción gratuita desde iNaturalist y cuidados desde Perenual (si su clave es válida), en paralelo.
-            await Task.WhenAll(_inaturalist.EnrichAsync(plant), EnrichCare(plant));
-            if (plant.Description == new Models.Plant().Description)
-                plant.Description = PlantDescription.Simplify(plant.CommonName, plant.ScientificName, plant.Family, null);
-
         }
         catch (Exception ex)
         {

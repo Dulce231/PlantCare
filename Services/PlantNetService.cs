@@ -11,6 +11,27 @@ public class PlantNetService
 
     public static bool IsConfigured => ApiKeys.HasPlantNet;
 
+    private DateTime _lastWarmUp = DateTime.MinValue;
+
+    /// <summary>
+    /// Abre la conexión con Pl@ntNet (DNS + TLS) mientras el usuario toma la foto,
+    /// para que al enviarla no haya que esperar ese saludo inicial.
+    /// </summary>
+    public void WarmUp()
+    {
+        if (!IsConfigured || DateTime.UtcNow - _lastWarmUp < TimeSpan.FromSeconds(50)) return;
+        _lastWarmUp = DateTime.UtcNow;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Head, "https://my-api.plantnet.org/");
+                using var _ = await _http.SendAsync(request);
+            }
+            catch { /* Solo es una optimización. */ }
+        });
+    }
+
     /// <param name="organ">auto, leaf, flower, fruit o bark. Indicar el órgano mejora mucho la precisión.</param>
     public async Task<Plant> IdentifyAsync(string photoPath, string organ = "auto", CancellationToken ct = default)
     {
