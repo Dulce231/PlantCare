@@ -33,7 +33,9 @@ public class PerenualService
         using var detailDoc = JsonDocument.Parse(await detailResponse.Content.ReadAsStringAsync());
         var root = detailDoc.RootElement;
 
-        plant.Description = ReadString(root, "description") ?? plant.Description;
+        // La descripción en español de iNaturalist tiene prioridad; la de Perenual (en inglés) solo si no hay otra.
+        if (plant.Description == new Plant().Description)
+            plant.Description = ReadString(root, "description") ?? plant.Description;
         plant.Watering = TranslateWatering(ReadString(root, "watering")) ?? plant.Watering;
         plant.Sunlight = ReadArray(root, "sunlight") ?? plant.Sunlight;
     }

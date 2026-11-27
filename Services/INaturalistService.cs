@@ -46,6 +46,36 @@ public class INaturalistService
             ?? throw new InvalidOperationException("No se encontró información de esta especie.");
     }
 
+    /// <summary>
+    /// Completa una planta identificada con la descripción (Wikipedia en español) y el nombre común
+    /// de iNaturalist. No requiere clave. Si falla, la planta se queda como estaba.
+    /// </summary>
+    public async Task EnrichAsync(Plant plant, CancellationToken ct = default)
+    {
+        if (plant.IsDemo || string.IsNullOrWhiteSpace(plant.ScientificName)) return;
+        try
+        {
+            var search = await _http.GetFromJsonAsync(
+                $"taxa?q={Uri.EscapeDataString(plant.ScientificName)}&taxon_id={PlantaeTaxonId}&locale=es&per_page=5",
+                INaturalistJsonContext.Default.TaxaResponse, ct);
+            var match = search?.Results.FirstOrDefault(t =>
+                            string.Equals(t.Name, plant.ScientificName, StringComparison.OrdinalIgnoreCase))
+                        ?? search?.Results.FirstOrDefault();
+            if (match is null) return;
+
+            var detail = await GetTaxonAsync(match.Id, ct);
+            if (!string.IsNullOrWhiteSpace(detail.WikipediaSummary))
+                plant.Description = System.Net.WebUtility.HtmlDecode(
+                    System.Text.RegularExpressions.Regex.Replace(detail.WikipediaSummary!, "<.*?>", "")).Trim();
+            if (string.IsNullOrWhiteSpace(plant.Family))
+                plant.Family = detail.AncestorName("family") ?? "";
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"iNaturalist no pudo completar la planta: {ex.Message}");
+        }
+    }
+
     private static void EnsureInternet()
     {
         if (Network.IsOffline()) throw new NoInternetException();

@@ -9,14 +9,16 @@ public class IdentifyPage : ContentPage
 {
     private readonly PlantNetService _plantNet;
     private readonly PerenualService _perenual;
+    private readonly INaturalistService _inaturalist;
     private readonly Grid _overlay;
     private readonly Border _photoFrame;
     private bool _busy;
 
-    public IdentifyPage(PlantNetService plantNet, PerenualService perenual)
+    public IdentifyPage(PlantNetService plantNet, PerenualService perenual, INaturalistService inaturalist)
     {
         _plantNet = plantNet;
         _perenual = perenual;
+        _inaturalist = inaturalist;
         Title = "Identificar";
         this.AsTabRoot();
 
@@ -109,6 +111,12 @@ public class IdentifyPage : ContentPage
         };
     }
 
+    private async Task EnrichCare(Models.Plant plant)
+    {
+        try { await _perenual.EnrichAsync(plant); }
+        catch { /* Los cuidados son opcionales: se muestran los generales. */ }
+    }
+
     protected override void OnAppearing()
     {
         base.OnAppearing();
@@ -124,8 +132,9 @@ public class IdentifyPage : ContentPage
         try
         {
             plant = await _plantNet.IdentifyAsync(photoPath);
-            try { await _perenual.EnrichAsync(plant); }
-            catch { /* Los cuidados son opcionales: se muestran los generales. */ }
+            // Descripción gratuita desde iNaturalist y cuidados desde Perenual (si su clave es válida), en paralelo.
+            await Task.WhenAll(_inaturalist.EnrichAsync(plant), EnrichCare(plant));
+
         }
         catch (Exception ex)
         {
