@@ -11,7 +11,8 @@ public class PlantNetService
 
     public static bool IsConfigured => ApiKeys.HasPlantNet;
 
-    public async Task<Plant> IdentifyAsync(string photoPath, CancellationToken ct = default)
+    /// <param name="organ">auto, leaf, flower, fruit o bark. Indicar el órgano mejora mucho la precisión.</param>
+    public async Task<Plant> IdentifyAsync(string photoPath, string organ = "auto", CancellationToken ct = default)
     {
         if (!IsConfigured)
         {
@@ -28,9 +29,9 @@ public class PlantNetService
         image.Headers.ContentType = new MediaTypeHeaderValue(
             photoPath.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ? "image/png" : "image/jpeg");
         form.Add(image, "images", Path.GetFileName(photoPath));
-        form.Add(new StringContent("auto"), "organs");
+        form.Add(new StringContent(organ), "organs");
 
-        var url = "https://my-api.plantnet.org/v2/identify/all?lang=es&nb-results=4" +
+        var url = "https://my-api.plantnet.org/v2/identify/all?lang=es&nb-results=10" +
                   $"&api-key={Uri.EscapeDataString(ApiKeys.PlantNet)}";
         using var response = await _http.PostAsync(url, form, ct);
         var json = await response.Content.ReadAsStringAsync(ct);
@@ -57,6 +58,9 @@ public class PlantNetService
 
         var candidates = results.EnumerateArray().Select(ReadCandidate).ToList();
         var best = candidates[0];
+        // Pl@ntNet reparte el porcentaje entre especies parecidas del mismo género:
+        // sumarlas da una idea más realista de qué tan segura es la identificación.
+        var genusConfidence = candidates.Where(c => c.Genus == best.Genus).Sum(c => c.Score);
 
         return new Plant
         {
@@ -64,14 +68,16 @@ public class PlantNetService
             ScientificName = best.Scientific,
             Family = best.Family,
             Confidence = best.Score,
+            Genus = best.Genus,
+            GenusConfidence = Math.Min(1, genusConfidence),
             PhotoPath = photoPath,
-            Alternatives = candidates.Skip(1).Where(c => c.Score >= 0.02)
+            Alternatives = candidates.Skip(1).Where(c => c.Score >= 0.02).Take(3)
                 .Select(c => $"{c.Common} ({c.Score:P0})").ToList(),
             IdentifiedAt = DateTime.Now
         };
     }
 
-    private static (string Common, string Scientific, string Family, double Score) ReadCandidate(JsonElement result)
+    private static (string Common, string Scientific, string Family, string Genus, double Score) ReadCandidate(JsonElement result)
     {
         var score = result.TryGetProperty("score", out var s) && s.ValueKind == JsonValueKind.Number ? s.GetDouble() : 0;
         var species = result.GetProperty("species");
@@ -88,7 +94,11 @@ public class PlantNetService
                      fam.TryGetProperty("scientificNameWithoutAuthor", out var famName)
             ? famName.GetString() ?? "" : "";
 
-        return (common, scientific, family, score);
+        var genus = species.TryGetProperty("genus", out var gen) &&
+                    gen.TryGetProperty("scientificNameWithoutAuthor", out var genName)
+            ? genName.GetString() ?? "" : scientific.Split(' ')[0];
+
+        return (common, scientific, family, genus, score);
     }
 
     public static Plant DemoPlant(string photoPath) => new()

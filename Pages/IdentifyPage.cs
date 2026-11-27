@@ -13,6 +13,13 @@ public class IdentifyPage : ContentPage
     private readonly Grid _overlay;
     private readonly Border _photoFrame;
     private bool _busy;
+    private string _organ = "auto";
+    private readonly List<(Border Chip, string Organ)> _organChips = new();
+
+    private static readonly (string Label, string Organ)[] Organs =
+    {
+        ("✨ Automático", "auto"), ("🍃 Hoja", "leaf"), ("🌸 Flor", "flower"), ("🍎 Fruto", "fruit"), ("🪵 Tronco", "bark")
+    };
 
     public IdentifyPage(PlantNetService plantNet, PerenualService perenual, INaturalistService inaturalist)
     {
@@ -53,6 +60,27 @@ public class IdentifyPage : ContentPage
         };
         _photoFrame.OnTap(() => Pick(camera: true));
 
+        // Indicar qué parte de la planta se fotografía mejora la precisión de Pl@ntNet.
+        var organRow = new HorizontalStackLayout { Spacing = 8 };
+        foreach (var (label, organ) in Organs)
+        {
+            var chip = Ui.Chip(label, Ui.Surface, Ui.Ink);
+            chip.OnTap(() => { SelectOrgan(organ); return Task.CompletedTask; });
+            _organChips.Add((chip, organ));
+            organRow.Children.Add(chip);
+        }
+        var organPicker = new VerticalStackLayout
+        {
+            Spacing = 8,
+            Children =
+            {
+                Ui.Muted("¿Qué vas a fotografiar? (mejora la precisión)", 14),
+                new ScrollView { Orientation = ScrollOrientation.Horizontal,
+                    HorizontalScrollBarVisibility = ScrollBarVisibility.Never, Content = organRow }
+            }
+        };
+        SelectOrgan("auto");
+
         var camera = Ui.PrimaryButton("📷  Tomar foto", () => Pick(camera: true));
         var gallery = Ui.SecondaryButton("🖼  Elegir de la galería", () => Pick(camera: false));
 
@@ -64,11 +92,12 @@ public class IdentifyPage : ContentPage
                 Ui.Title("Para una mejor identificación", 16),
                 Ui.Body("🍃  Enfoca una sola hoja, flor o fruto."),
                 Ui.Body("☀️  Usa buena luz natural, sin flash."),
-                Ui.Body("🎯  Acércate y evita fondos con otras plantas.")
+                Ui.Body("🎯  Acércate y evita fondos con otras plantas."),
+                Ui.Body("📸  Usa fotos reales: dibujos o imágenes de tienda dan resultados bajos.")
             }
         });
 
-        var page = new ScrollView { Content = Ui.Stack(header, _photoFrame, camera, gallery, tips) };
+        var page = new ScrollView { Content = Ui.Stack(header, organPicker, _photoFrame, camera, gallery, tips) };
 
         _overlay = new Grid
         {
@@ -92,6 +121,17 @@ public class IdentifyPage : ContentPage
 
         ShowPhoto(photoPath);
         await Identify(photoPath);
+    }
+
+    private void SelectOrgan(string organ)
+    {
+        _organ = organ;
+        foreach (var (chip, value) in _organChips)
+        {
+            var selected = value == organ;
+            chip.BackgroundColor = selected ? Ui.Primary : Ui.Surface;
+            if (chip.Content is Label label) label.TextColor = selected ? Colors.White : Ui.Ink;
+        }
     }
 
     /// <summary>Muestra la foto tomada en el recuadro para que el usuario vea qué se va a analizar.</summary>
@@ -131,7 +171,7 @@ public class IdentifyPage : ContentPage
         _overlay.IsVisible = true;
         try
         {
-            plant = await _plantNet.IdentifyAsync(photoPath);
+            plant = await _plantNet.IdentifyAsync(photoPath, _organ);
             // Descripción gratuita desde iNaturalist y cuidados desde Perenual (si su clave es válida), en paralelo.
             await Task.WhenAll(_inaturalist.EnrichAsync(plant), EnrichCare(plant));
             if (plant.Description == new Models.Plant().Description)

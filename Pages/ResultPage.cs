@@ -49,7 +49,7 @@ public class ResultPage : ContentPage, IQueryAttributable
             children.Add(Ui.Chip($"🌿 Familia {plant.Family}"));
 
         if (plant.Confidence > 0 && plant.Confidence < 1)
-            children.Add(ConfidenceCard(plant.Confidence));
+            children.Add(ConfidenceCard(plant));
 
         children.Add(Ui.Section("Cuidados básicos"));
         children.Add(Ui.InfoRow("💧", "Riego", plant.Watering));
@@ -73,23 +73,43 @@ public class ResultPage : ContentPage, IQueryAttributable
         Content = new ScrollView { Content = Ui.Stack(children.ToArray()) };
     }
 
-    private static View ConfidenceCard(double confidence)
+    /// <summary>
+    /// Pl@ntNet da porcentajes bajos aunque acierte, porque reparte la probabilidad entre especies parecidas.
+    /// Por eso se usan umbrales realistas (50 % ya es alta) y se muestra también la seguridad del género.
+    /// </summary>
+    private static View ConfidenceCard(Plant plant)
     {
+        var confidence = plant.Confidence;
         var (label, color) = confidence switch
         {
-            >= 0.6 => ("Coincidencia alta", Ui.Primary),
-            >= 0.3 => ("Coincidencia media", Color.FromArgb("#D79A1E")),
-            _ => ("Coincidencia baja: prueba con otra foto", Ui.Danger)
+            >= 0.5 => ("Coincidencia alta", Ui.Primary),
+            >= 0.2 => ("Coincidencia media", Color.FromArgb("#D79A1E")),
+            _ => ("Coincidencia baja", Ui.Danger)
         };
         var row = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
         row.Add(Ui.Muted(label, 14), 0, 0);
         row.Add(new Label { Text = $"{confidence:P0}", FontFamily = Ui.Bold, TextColor = color, FontSize = 15 }, 1, 0);
 
-        return Ui.Card(new VerticalStackLayout
+        var stack = new VerticalStackLayout
         {
             Spacing = 10,
             Children = { row, new ProgressBar { Progress = confidence, ProgressColor = color, HeightRequest = 8 } }
-        }, 14);
+        };
+
+        if (!string.IsNullOrWhiteSpace(plant.Genus) && plant.GenusConfidence >= 0.5 &&
+            plant.GenusConfidence - confidence >= 0.1)
+        {
+            stack.Children.Add(Ui.Body(
+                $"✅ Es casi seguro que pertenece al grupo {plant.Genus} ({plant.GenusConfidence:P0}). " +
+                "Lo que varía es la especie exacta, porque hay varias muy parecidas.", 14));
+        }
+        else if (confidence < 0.2)
+        {
+            stack.Children.Add(Ui.Muted(
+                "Prueba con otra foto: acércate a una sola hoja o flor, con buena luz y fondo sencillo.", 13));
+        }
+
+        return Ui.Card(stack, 14);
     }
 
     private View NewActions(Plant plant)

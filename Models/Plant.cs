@@ -7,6 +7,9 @@ public class Plant
     public string ScientificName { get; set; } = "";
     public string Family { get; set; } = "";
     public double Confidence { get; set; }
+    /// <summary>Género (grupo) de la planta y su seguridad sumando todas las especies de ese género.</summary>
+    public string Genus { get; set; } = "";
+    public double GenusConfidence { get; set; }
     public string PhotoPath { get; set; } = "";
     public string Description { get; set; } = "Información no disponible.";
     /// <summary>Descripción completa (más técnica) que se muestra con "Ver más".</summary>
