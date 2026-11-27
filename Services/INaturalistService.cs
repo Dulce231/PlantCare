@@ -64,11 +64,11 @@ public class INaturalistService
             if (match is null) return;
 
             var detail = await GetTaxonAsync(match.Id, ct);
-            if (!string.IsNullOrWhiteSpace(detail.WikipediaSummary))
-                plant.Description = System.Net.WebUtility.HtmlDecode(
-                    System.Text.RegularExpressions.Regex.Replace(detail.WikipediaSummary!, "<.*?>", "")).Trim();
             if (string.IsNullOrWhiteSpace(plant.Family))
                 plant.Family = detail.AncestorName("family") ?? "";
+            plant.FullDescription = PlantDescription.Clean(detail.WikipediaSummary);
+            plant.Description = PlantDescription.Simplify(plant.CommonName, plant.ScientificName,
+                plant.Family, detail.WikipediaSummary);
         }
         catch (Exception ex)
         {

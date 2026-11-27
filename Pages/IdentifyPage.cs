@@ -134,6 +134,8 @@ public class IdentifyPage : ContentPage
             plant = await _plantNet.IdentifyAsync(photoPath);
             // Descripción gratuita desde iNaturalist y cuidados desde Perenual (si su clave es válida), en paralelo.
             await Task.WhenAll(_inaturalist.EnrichAsync(plant), EnrichCare(plant));
+            if (plant.Description == new Models.Plant().Description)
+                plant.Description = PlantDescription.Simplify(plant.CommonName, plant.ScientificName, plant.Family, null);
 
         }
         catch (Exception ex)

@@ -9,6 +9,8 @@ public class Plant
     public double Confidence { get; set; }
     public string PhotoPath { get; set; } = "";
     public string Description { get; set; } = "Información no disponible.";
+    /// <summary>Descripción completa (más técnica) que se muestra con "Ver más".</summary>
+    public string FullDescription { get; set; } = "";
     public string Watering { get; set; } = "Riega cuando los primeros centímetros de tierra estén secos.";
     public string Sunlight { get; set; } = "Luz indirecta brillante como punto de partida.";
     public string Temperature { get; set; } = "Entre 15 °C y 28 °C; evita temperaturas extremas.";

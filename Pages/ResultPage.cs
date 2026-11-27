@@ -57,7 +57,7 @@ public class ResultPage : ContentPage, IQueryAttributable
         children.Add(Ui.InfoRow("🌡️", "Temperatura", plant.Temperature));
 
         children.Add(Ui.Section("Sobre esta planta"));
-        children.Add(Ui.Card(Ui.Body(plant.Description)));
+        children.Add(Ui.DescriptionCard(plant.Description, plant.FullDescription));
 
         if (plant.Alternatives.Count > 0)
         {

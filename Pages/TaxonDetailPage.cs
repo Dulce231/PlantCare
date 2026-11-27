@@ -65,9 +65,8 @@ public class TaxonDetailPage : ContentPage, IQueryAttributable
     {
         var id = $"inat-{t.Id}";
         var alreadySaved = await _storage.IsSavedAsync(id);
-        var description = string.IsNullOrWhiteSpace(t.WikipediaSummary)
-            ? "No hay una descripción disponible para esta especie."
-            : StripHtml(t.WikipediaSummary!);
+        var description = PlantDescription.Simplify(t.DisplayName, t.Name, t.AncestorName("family") ?? "", t.WikipediaSummary);
+        var fullDescription = PlantDescription.Clean(t.WikipediaSummary);
 
         var children = new List<View> { Ui.Photo(Ui.PlantImage(t.PhotoUrl), 280) };
         if (!string.IsNullOrWhiteSpace(t.DefaultPhoto?.Attribution))
@@ -106,7 +105,7 @@ public class TaxonDetailPage : ContentPage, IQueryAttributable
         children.Add(grid);
 
         children.Add(Ui.Section("Descripción"));
-        children.Add(Ui.Card(Ui.Body(description)));
+        children.Add(Ui.DescriptionCard(description, fullDescription));
 
         Button? save = null;
         save = Ui.PrimaryButton(alreadySaved ? "✓  Guardada en Mis plantas" : "♡  Guardar en Mis plantas", async () =>
@@ -120,6 +119,7 @@ public class TaxonDetailPage : ContentPage, IQueryAttributable
                 Confidence = 1,
                 PhotoPath = t.PhotoUrl,
                 Description = description,
+                FullDescription = fullDescription,
                 IdentifiedAt = DateTime.Now
             });
             save!.Text = "✓  Guardada en Mis plantas";

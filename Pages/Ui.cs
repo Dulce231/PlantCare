@@ -146,6 +146,27 @@ public static class Ui
         }
     }
 
+    /// <summary>Descripción sencilla con botón "Ver más" para leer el texto completo.</summary>
+    public static Border DescriptionCard(string simple, string full)
+    {
+        var text = Body(simple);
+        var stack = new VerticalStackLayout { Spacing = 10, Children = { text } };
+        if (!string.IsNullOrWhiteSpace(full) && full != simple)
+        {
+            var toggle = new Label { Text = "Ver más detalles ▾", FontFamily = Bold, FontSize = 14, TextColor = Primary };
+            var expanded = false;
+            toggle.OnTap(() =>
+            {
+                expanded = !expanded;
+                text.Text = expanded ? full : simple;
+                toggle.Text = expanded ? "Ver menos ▴" : "Ver más detalles ▾";
+                return Task.CompletedTask;
+            });
+            stack.Children.Add(toggle);
+        }
+        return Card(stack);
+    }
+
     // Estados
     public static View Loading(string message) => new VerticalStackLayout
     {
