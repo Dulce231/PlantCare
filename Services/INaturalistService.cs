@@ -62,6 +62,9 @@ public class INaturalistService
                             string.Equals(t.Name, plant.ScientificName, StringComparison.OrdinalIgnoreCase))
                         ?? search?.Results.FirstOrDefault();
             if (match is null) return;
+            if (string.Equals(plant.CommonName, plant.ScientificName, StringComparison.OrdinalIgnoreCase) &&
+                !string.IsNullOrWhiteSpace(match.PreferredCommonName))
+                plant.CommonName = PlantDescription.TidyName(match.PreferredCommonName!);
 
             var detail = await GetTaxonAsync(match.Id, ct);
             if (string.IsNullOrWhiteSpace(plant.Family))

@@ -85,7 +85,8 @@ public class TaxonDetailPage : ContentPage, IQueryAttributable
         var conservation = t.ConservationStatuses?.FirstOrDefault();
         var facts = new (string Emoji, string Label, string Value)[]
         {
-            ("🌿", "Familia", t.AncestorName("family") ?? "—"),
+            ("🌿", "Familia", PlantDescription.FriendlyFamily(t.AncestorName("family")) is { } friendly
+                ? $"{friendly} ({t.AncestorName("family")})" : t.AncestorName("family") ?? "—"),
             ("👀", "Avistamientos", $"Vista {t.ObservationsCount:N0} veces por personas en la naturaleza"),
             ("🛡️", "¿Está en peligro?", ConservationText(conservation?.Status ?? conservation?.StatusName)),
             ("📏", "Tipo", t.Rank == "species" ? "Especie" : t.Rank),

@@ -9,6 +9,47 @@ namespace PlantCare.Services;
 public static partial class PlantDescription
 {
     // Familias frecuentes explicadas con plantas que la gente conoce.
+    /// <summary>Nombre cotidiano de cada familia, para no mostrar palabras como "Moraceae".</summary>
+    private static readonly Dictionary<string, string> FamilyNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Araceae"] = "las monsteras y anturios", ["Asparagaceae"] = "el agave y la yuca", ["Cactaceae"] = "los cactus",
+        ["Crassulaceae"] = "las suculentas", ["Rosaceae"] = "las rosas", ["Asteraceae"] = "las margaritas",
+        ["Orchidaceae"] = "las orquídeas", ["Lamiaceae"] = "la menta y la albahaca", ["Solanaceae"] = "el tomate y la papa",
+        ["Fabaceae"] = "los frijoles", ["Poaceae"] = "los pastos", ["Arecaceae"] = "las palmeras",
+        ["Euphorbiaceae"] = "la nochebuena", ["Moraceae"] = "las higueras", ["Malvaceae"] = "el hibisco",
+        ["Pinaceae"] = "los pinos", ["Fagaceae"] = "los robles", ["Rutaceae"] = "los cítricos",
+        ["Cucurbitaceae"] = "las calabazas", ["Brassicaceae"] = "la col y el brócoli", ["Liliaceae"] = "los lirios",
+        ["Amaryllidaceae"] = "la cebolla y el amarilis", ["Bromeliaceae"] = "las bromelias", ["Piperaceae"] = "las peperomias",
+        ["Marantaceae"] = "las calateas", ["Musaceae"] = "los plátanos", ["Begoniaceae"] = "las begonias",
+        ["Geraniaceae"] = "los geranios", ["Apocynaceae"] = "la adelfa y la vinca", ["Polypodiaceae"] = "los helechos",
+        ["Pteridaceae"] = "los helechos", ["Aspleniaceae"] = "los helechos", ["Nephrolepidaceae"] = "los helechos",
+        ["Lauraceae"] = "el aguacate y el laurel", ["Myrtaceae"] = "el eucalipto y la guayaba", ["Oleaceae"] = "el olivo y el jazmín",
+        ["Commelinaceae"] = "la cinta y la tradescantia", ["Gesneriaceae"] = "las violetas africanas",
+        ["Strelitziaceae"] = "el ave del paraíso", ["Aloaceae"] = "el aloe", ["Asphodelaceae"] = "el aloe",
+        ["Cupressaceae"] = "los cipreses", ["Ericaceae"] = "las azaleas", ["Apiaceae"] = "el cilantro y la zanahoria",
+        ["Vitaceae"] = "la vid", ["Oxalidaceae"] = "los tréboles", ["Acanthaceae"] = "la planta camarón",
+        ["Iridaceae"] = "los lirios", ["Zingiberaceae"] = "el jengibre", ["Urticaceae"] = "las ortigas y la pilea",
+        ["Portulacaceae"] = "la verdolaga", ["Plantaginaceae"] = "la boca de dragón", ["Verbenaceae"] = "la verbena",
+        ["Nyctaginaceae"] = "la bugambilia", ["Sapindaceae"] = "los arces", ["Anacardiaceae"] = "el mango"
+    };
+
+    /// <summary>"Familia de las higueras" en vez de "Familia Moraceae". Null si no se conoce la familia.</summary>
+    public static string? FriendlyFamily(string? family) =>
+        !string.IsNullOrWhiteSpace(family) && FamilyNames.TryGetValue(family, out var name)
+            ? $"Familia de {name}" : null;
+
+    /// <summary>Corrige mayúscula inicial y acentos comunes en los nombres que da Pl@ntNet ("Arbol lira" → "Árbol lira").</summary>
+    public static string TidyName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return name;
+        name = name.Trim();
+        name = char.ToUpper(name[0]) + name[1..];
+        foreach (var (wrong, right) in new[] { ("Arbol", "Árbol"), (" arbol", " árbol"), ("Platano", "Plátano"),
+                     ("Limon", "Limón"), ("Jazmin", "Jazmín"), ("Helecho comun", "Helecho común"), (" comun", " común") })
+            name = name.Replace(wrong, right);
+        return name;
+    }
+
     private static readonly Dictionary<string, string> Families = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Araceae"] = "Es pariente de la monstera, el anturio y el cuna de Moisés",

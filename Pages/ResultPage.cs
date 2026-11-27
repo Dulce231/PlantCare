@@ -13,6 +13,7 @@ public class ResultPage : ContentPage, IQueryAttributable
     private readonly ContentView _careSlot = new();
     private readonly ContentView _descriptionSlot = new();
     private Task _details = Task.CompletedTask;
+    private readonly Label _nameLabel = Ui.Title("", 28);
 
     public ResultPage(PlantStorageService storage, INaturalistService inaturalist, PerenualService perenual)
     {
@@ -63,7 +64,9 @@ public class ResultPage : ContentPage, IQueryAttributable
 
     private void FillDetails(Plant plant)
     {
-        _familySlot.Content = string.IsNullOrWhiteSpace(plant.Family) ? null : Ui.Chip($"🌿 Familia {plant.Family}");
+        var family = PlantDescription.FriendlyFamily(plant.Family);
+        _familySlot.Content = family is null ? null : Ui.Chip($"🌿 {family}");
+        _nameLabel.Text = plant.CommonName;
         _careSlot.Content = new VerticalStackLayout
         {
             Spacing = 14,
@@ -89,9 +92,8 @@ public class ResultPage : ContentPage, IQueryAttributable
             Spacing = 2,
             Children =
             {
-                Ui.Title(plant.CommonName, 28),
-                new Label { Text = plant.ScientificName, FontSize = 17, FontAttributes = FontAttributes.Italic,
-                    TextColor = Ui.InkMuted }
+                _nameLabel,
+                Ui.Muted($"Nombre científico: {plant.ScientificName}", 14)
             }
         };
         children.Add(names);
@@ -149,8 +151,8 @@ public class ResultPage : ContentPage, IQueryAttributable
             plant.GenusConfidence - confidence >= 0.1)
         {
             stack.Children.Add(Ui.Body(
-                $"✅ Es casi seguro que pertenece al grupo {plant.Genus} ({plant.GenusConfidence:P0}). " +
-                "Lo que varía es la especie exacta, porque hay varias muy parecidas.", 14));
+                $"✅ Es casi seguro que es este tipo de planta ({plant.GenusConfidence:P0}). " +
+                "Solo hay duda en la variedad exacta, porque existen varias muy parecidas.", 14));
         }
         else if (confidence < 0.2)
         {

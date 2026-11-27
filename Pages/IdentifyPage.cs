@@ -11,6 +11,7 @@ public class IdentifyPage : ContentPage
     private readonly Grid _overlay;
     private readonly Border _photoFrame;
     private bool _busy;
+    private Label? _overlayText;
     private string _organ = "auto";
     private readonly List<(Border Chip, string Organ)> _organChips = new();
 
@@ -106,6 +107,8 @@ public class IdentifyPage : ContentPage
             }
         };
 
+        _overlayText = _overlay.Children.OfType<Border>().First().Content is Layout l
+            ? l.Children.OfType<Label>().FirstOrDefault() : null;
         Content = new Grid { Children = { page, _overlay } };
     }
 
@@ -118,6 +121,11 @@ public class IdentifyPage : ContentPage
 
         ShowPhoto(photoPath);
         await Identify(photoPath);
+    }
+
+    private void SetOverlayText(string text)
+    {
+        if (_overlayText is not null) _overlayText.Text = text;
     }
 
     private void SelectOrgan(string organ)
@@ -161,13 +169,24 @@ public class IdentifyPage : ContentPage
         Models.Plant plant;
         _busy = true;
         _overlay.IsVisible = true;
+        SetOverlayText("Analizando tu planta..." + Environment.NewLine + "Esto toma unos segundos.");
+        // Si el servidor de Pl@ntNet está ocupado, se avisa para que no parezca que la app se trabó.
+        using var slow = new CancellationTokenSource();
+        _ = Task.Delay(TimeSpan.FromSeconds(10), slow.Token).ContinueWith(t =>
+        {
+            if (!t.IsCanceled) MainThread.BeginInvokeOnMainThread(() =>
+                SetOverlayText("El servidor de identificación está ocupado..." + Environment.NewLine +
+                               "Seguimos intentando, espera un momento."));
+        }, TaskScheduler.Default);
         try
         {
             // Solo se espera a Pl@ntNet: la descripción y los cuidados se cargan ya en la pantalla del resultado.
             plant = await _plantNet.IdentifyAsync(photoPath, _organ);
+            slow.Cancel();
         }
         catch (Exception ex)
         {
+            slow.Cancel();
             _busy = false;
             _overlay.IsVisible = false;
             var retry = await DisplayAlertAsync("No se pudo identificar", ErrorMessages.Friendly(ex),
