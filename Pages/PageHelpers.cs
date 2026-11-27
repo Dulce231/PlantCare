@@ -10,13 +10,13 @@ public static class PageHelpers
 
     public static Label Heading(string text, double size = 26) =>
         new() { Text = text, FontSize = size, FontAttributes = FontAttributes.Bold,
-                TextColor = DarkGreen, HorizontalOptions = LayoutOptions.Center };
+                TextColor = Colors.Black, HorizontalOptions = LayoutOptions.Center };
 
     public static Button GreenButton(string text, Action action)
     {
         var button = new Button
         {
-            Text = text, BackgroundColor = Green, TextColor = Colors.White,
+            Text = text, BackgroundColor = Green, TextColor = Colors.Black,
             CornerRadius = 24, FontAttributes = FontAttributes.Bold,
             Padding = new Thickness(18, 12)
         };
@@ -32,6 +32,15 @@ public static class PageHelpers
         };
         foreach (var child in children) stack.Children.Add(child);
         return stack;
+    }
+
+    /// <summary>Imagen desde un archivo local o desde una URL (plantas guardadas desde Explorar).</summary>
+    public static ImageSource? PlantImage(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return null;
+        return path.StartsWith("http", StringComparison.OrdinalIgnoreCase)
+            ? ImageSource.FromUri(new Uri(path))
+            : File.Exists(path) ? ImageSource.FromFile(path) : null;
     }
 
     public static Label Body(string text) =>

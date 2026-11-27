@@ -7,6 +7,20 @@
             <Color x:Key="Green">#5E9F45</Color>
             <Color x:Key="DarkGreen">#294B2B</Color>
             <Color x:Key="Cream">#F7F6EF</Color>
+            <Style TargetType="Label">
+                <Setter Property="TextColor" Value="Black" />
+            </Style>
+            <Style TargetType="Entry">
+                <Setter Property="TextColor" Value="Black" />
+                <Setter Property="PlaceholderColor" Value="Black" />
+            </Style>
+            <Style TargetType="Picker">
+                <Setter Property="TextColor" Value="Black" />
+                <Setter Property="TitleColor" Value="Black" />
+            </Style>
+            <Style TargetType="TimePicker">
+                <Setter Property="TextColor" Value="Black" />
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

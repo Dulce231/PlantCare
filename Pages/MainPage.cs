@@ -13,7 +13,7 @@ public class MainPage : ContentPage
         {
             Text = "🌱 PlantCare",
             FontSize = 34, FontAttributes = FontAttributes.Bold,
-            TextColor = PageHelpers.DarkGreen, HorizontalOptions = LayoutOptions.Center
+            TextColor = Colors.Black, HorizontalOptions = LayoutOptions.Center
         };
         var subtitle = new Label
         {
@@ -27,15 +27,17 @@ public class MainPage : ContentPage
         };
         var identify = PageHelpers.GreenButton("📷  Identificar planta",
             async () => await Shell.Current.GoToAsync("//identificar"));
+        var explore = PageHelpers.GreenButton("🔎  Explorar especies",
+            async () => await Shell.Current.GoToAsync("//explorar"));
         var collection = PageHelpers.GreenButton("🌿  Mi colección",
             async () => await Shell.Current.GoToAsync("//misplantas"));
         var recent = new Label { Text = "Mis últimas plantas", FontSize = 20,
-            FontAttributes = FontAttributes.Bold, TextColor = PageHelpers.DarkGreen };
+            FontAttributes = FontAttributes.Bold, TextColor = Colors.Black };
         var recentList = new VerticalStackLayout { Spacing = 6 };
 
         Content = new ScrollView
         {
-            Content = PageHelpers.Layout(logo, subtitle, image, identify, recent,
+            Content = PageHelpers.Layout(logo, subtitle, image, identify, explore, recent,
                 recentList, collection)
         };
 

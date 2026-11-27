@@ -11,9 +11,16 @@ public class PlantStorageService
     public async Task<List<Plant>> GetPlantsAsync()
     {
         if (!File.Exists(_filePath)) return new List<Plant>();
-        var json = await File.ReadAllTextAsync(_filePath);
-        return JsonSerializer.Deserialize<List<Plant>>(json)
-            ?? throw new InvalidDataException("El archivo de plantas no contiene una colección válida.");
+        try
+        {
+            var json = await File.ReadAllTextAsync(_filePath);
+            return JsonSerializer.Deserialize<List<Plant>>(json) ?? new List<Plant>();
+        }
+        catch (JsonException)
+        {
+            // Archivo dañado: se empieza una colección nueva en lugar de cerrar la app.
+            return new List<Plant>();
+        }
     }
 
     public async Task SavePlantAsync(Plant plant)

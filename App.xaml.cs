@@ -1,13 +1,14 @@
-using PlantCare.Pages;
-
 namespace PlantCare;
 
 public partial class App : Application
 {
-    public App(MainPage mainPage, IdentifyPage identifyPage,
-               MyPlantsPage myPlantsPage, SettingsPage settingsPage)
+    private readonly AppShell _shell;
+
+    public App(AppShell shell)
     {
         InitializeComponent();
-        MainPage = new AppShell(mainPage, identifyPage, myPlantsPage, settingsPage);
+        _shell = shell;
     }
+
+    protected override Window CreateWindow(IActivationState? activationState) => new(_shell);
 }

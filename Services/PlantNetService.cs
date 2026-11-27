@@ -6,7 +6,28 @@ namespace PlantCare.Services;
 
 public class PlantNetService
 {
-    private readonly HttpClient _http = new();
+    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(40) };
+
+    public async Task<bool> HasApiKeyAsync()
+    {
+        try { return !string.IsNullOrWhiteSpace(await SecureStorage.Default.GetAsync("plantnetApiKey")); }
+        catch { return false; }
+    }
+
+    /// <summary>Resultado de prueba para poder navegar la app sin clave de Pl@ntNet.</summary>
+    public static Plant DemoPlant(string photoPath) => new()
+    {
+        CommonName = "Potus (resultado de prueba)",
+        ScientificName = "Epipremnum aureum",
+        Confidence = 0.87,
+        PhotoPath = photoPath,
+        Description = "Planta trepadora de interior muy resistente, originaria del sudeste asiático. " +
+                      "Este es un dato de prueba: agrega tu clave de Pl@ntNet en Ajustes para identificar de verdad.",
+        Watering = "Riega cuando los primeros 2-3 cm de tierra estén secos.",
+        Sunlight = "Luz indirecta brillante; tolera poca luz.",
+        Temperature = "Entre 18 °C y 29 °C; evita corrientes frías.",
+        IdentifiedAt = DateTime.Now
+    };
 
     public async Task<Plant> IdentifyAsync(string photoPath)
     {
@@ -21,7 +42,7 @@ public class PlantNetService
         image.Headers.ContentType = new MediaTypeHeaderValue("image/jpeg");
         form.Add(image, "images", Path.GetFileName(photoPath));
 
-        var url = $"https://my-api.plantnet.org/v2/identify/all?api-key={Uri.EscapeDataString(apiKey)}";
+        var url = $"https://my-api.plantnet.org/v2/identify/all?lang=es&api-key={Uri.EscapeDataString(apiKey)}";
         using var response = await _http.PostAsync(url, form);
         var json = await response.Content.ReadAsStringAsync();
 

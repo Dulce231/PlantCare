@@ -13,7 +13,7 @@ public class MyPlantsPage : ContentPage
         _storage = storage;
         Title = "Mis plantas";
         var refresh = new Button { Text = "Actualizar lista", BackgroundColor = PageHelpers.Green,
-            TextColor = Colors.White, CornerRadius = 20 };
+            TextColor = Colors.Black, CornerRadius = 20 };
         refresh.Clicked += async (_, _) => await LoadPlants();
         Content = new ScrollView { Content = PageHelpers.Layout(
             PageHelpers.Heading("Mis plantas"), PageHelpers.Body("Tu colección guardada en este dispositivo."),
@@ -34,16 +34,16 @@ public class MyPlantsPage : ContentPage
         foreach (var plant in plants)
         {
             var name = new Label { Text = $"{plant.CommonName}\n{plant.ScientificName}",
-                VerticalOptions = LayoutOptions.Center, HorizontalOptions = LayoutOptions.FillAndExpand };
+                VerticalOptions = LayoutOptions.Center, HorizontalOptions = LayoutOptions.Fill };
             var details = new Button { Text = "Ver", BackgroundColor = PageHelpers.Green,
-                TextColor = Colors.White, CornerRadius = 16 };
+                TextColor = Colors.Black, CornerRadius = 16 };
             details.Clicked += async (_, _) => await Shell.Current.GoToAsync(nameof(ResultPage),
                 new Dictionary<string, object> { ["plant"] = plant });
             var delete = new Button { Text = "Eliminar", BackgroundColor = Color.FromArgb("#B94A48"),
-                TextColor = Colors.White, CornerRadius = 16 };
+                TextColor = Colors.Black, CornerRadius = 16 };
             delete.Clicked += async (_, _) =>
             {
-                var confirm = await DisplayAlert("Eliminar", $"¿Eliminar {plant.CommonName}?", "Sí", "No");
+                var confirm = await DisplayAlertAsync("Eliminar", $"¿Eliminar {plant.CommonName}?", "Sí", "No");
                 if (confirm) await _storage.DeletePlantAsync(plant.Id);
                 await LoadPlants();
             };

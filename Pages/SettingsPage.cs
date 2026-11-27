@@ -79,16 +79,16 @@ public class SettingsPage : ContentPage
 
             if (!hasChanges)
             {
-                await DisplayAlert("Sin cambios", "Escribe al menos una clave API para guardarla.", "OK");
+                await DisplayAlertAsync("Sin cambios", "Escribe al menos una clave API para guardarla.", "Aceptar");
                 return;
             }
 
             await RefreshApiKeyStatus();
-            await DisplayAlert("Guardado", "Las claves se almacenaron de forma segura.", "OK");
+            await DisplayAlertAsync("Guardado", "Las claves se almacenaron de forma segura.", "Aceptar");
         }
         catch (Exception ex)
         {
-            await DisplayAlert("No se pudieron guardar", ex.Message, "OK");
+            await DisplayAlertAsync("No se pudieron guardar", ex.Message, "Aceptar");
         }
     }
 
@@ -105,7 +105,7 @@ public class SettingsPage : ContentPage
         catch (Exception ex)
         {
             _keyStatus.Text = "No se pudo consultar el almacenamiento seguro.";
-            await DisplayAlert("Error de almacenamiento", ex.Message, "OK");
+            await DisplayAlertAsync("Error de almacenamiento", ex.Message, "Aceptar");
         }
     }
 }

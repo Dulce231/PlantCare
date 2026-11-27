@@ -19,7 +19,15 @@
 4. Las claves se guardan con `SecureStorage` en el dispositivo. Para distribuir la app, protege las llamadas mediante un backend y no incluyas claves privadas en el cliente.
 
 ## Qué incluye
-- Inicio, Identificar, Resultado, Mis plantas y Ajustes.
+- Inicio, Identificar, Resultado, **Explorar**, Detalle de especie, Mis plantas y Ajustes (todas navegables).
+- **Explorador de plantas** con la API pública de iNaturalist (gratis, sin llave):
+  - Lista de especies (nombre común, nombre científico, foto y número de observaciones), 30 por página.
+  - Paginación infinita al llegar al final y buscador por nombre.
+  - Pantalla de detalle con familia, género, orden, rango, observaciones, estado de conservación y descripción.
+  - Indicador de carga y mensaje de error con botón **Reintentar** cuando no hay internet (probar en modo avión).
+  - Las peticiones son asíncronas (`HttpClient` + `System.Text.Json`), no bloquean la interfaz.
+- Permiso de cámara pedido en tiempo de ejecución con explicación previa; si se niega, la app sigue funcionando y ofrece abrir los ajustes.
+- Sin clave de Pl@ntNet, Identificar muestra un resultado de prueba para poder recorrer todas las pantallas.
 - Cámara y galería mediante `MediaPicker`.
 - Identificación con Pl@ntNet.
 - Consulta opcional de cuidados con Perenual.
