@@ -18,7 +18,7 @@ public class TaxonDetailPage : ContentPage, IQueryAttributable
         _api = api;
         _storage = storage;
         Title = "Detalle";
-        BackgroundColor = PageHelpers.Cream;
+        BackgroundColor = Ui.Background;
     }
 
     public void ApplyQueryAttributes(IDictionary<string, object> query)
@@ -31,7 +31,7 @@ public class TaxonDetailPage : ContentPage, IQueryAttributable
         }
         else
         {
-            ShowError("No se recibió la planta seleccionada.");
+            Content = Ui.EmptyState("🤔", "Sin información", "No se recibió la planta seleccionada.");
         }
     }
 
@@ -46,139 +46,107 @@ public class TaxonDetailPage : ContentPage, IQueryAttributable
         if (_summary is null) return;
         _cts?.Cancel();
         _cts = new CancellationTokenSource();
+        var token = _cts.Token;
 
-        Content = new VerticalStackLayout
-        {
-            Spacing = 12, VerticalOptions = LayoutOptions.Center, HorizontalOptions = LayoutOptions.Center,
-            Children =
-            {
-                new ActivityIndicator { IsRunning = true, Color = PageHelpers.Green, WidthRequest = 50, HeightRequest = 50 },
-                PageHelpers.Body("Cargando detalle...")
-            }
-        };
-
+        Content = Ui.Loading("Cargando detalle...");
         try
         {
-            var detail = await _api.GetTaxonAsync(_summary.Id, _cts.Token);
-            ShowDetail(detail);
+            var detail = await _api.GetTaxonAsync(_summary.Id, token);
+            await ShowDetail(detail);
         }
-        catch (OperationCanceledException) when (_cts.IsCancellationRequested) { }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception ex)
         {
-            ShowError(ErrorMessages.Friendly(ex));
+            Content = Ui.ErrorState(ErrorMessages.Friendly(ex), LoadAsync);
         }
     }
 
-    private void ShowDetail(Taxon t)
+    private async Task ShowDetail(Taxon t)
     {
-        var photo = new Image { Source = t.PhotoUrl, HeightRequest = 260, Aspect = Aspect.AspectFill };
-        var name = PageHelpers.Heading(t.DisplayName, 25);
-        var scientific = new Label { Text = t.Name, FontAttributes = FontAttributes.Italic, FontSize = 17,
-            HorizontalOptions = LayoutOptions.Center, TextColor = PageHelpers.DarkGreen };
+        var id = $"inat-{t.Id}";
+        var alreadySaved = await _storage.IsSavedAsync(id);
+        var description = string.IsNullOrWhiteSpace(t.WikipediaSummary)
+            ? "No hay una descripción disponible para esta especie."
+            : StripHtml(t.WikipediaSummary!);
 
-        var conservation = t.ConservationStatuses?.FirstOrDefault();
-        var conservationText = conservation is null
-            ? "Sin evaluación registrada"
-            : $"{conservation.StatusName ?? conservation.Status} ({conservation.Authority})";
-
-        var facts = new Grid
-        {
-            ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) },
-            ColumnSpacing = 12, RowSpacing = 8, Padding = 14, BackgroundColor = Colors.White
-        };
-        AddFact(facts, "🌿 Familia", t.AncestorName("family") ?? "—");
-        AddFact(facts, "🧬 Género", t.AncestorName("genus") ?? "—");
-        AddFact(facts, "📚 Orden", t.AncestorName("order") ?? "—");
-        AddFact(facts, "🔖 Rango", Translate(t.Rank));
-        AddFact(facts, "👀 Observaciones", t.ObservationsCount.ToString("N0"));
-        AddFact(facts, "🛡️ Conservación", conservationText);
-        AddFact(facts, "🇬🇧 Nombre en inglés", t.EnglishCommonName ?? "—");
-        AddFact(facts, "⏳ Extinta", t.Extinct ? "Sí" : "No");
-
-        var summary = PageHelpers.Body(string.IsNullOrWhiteSpace(t.WikipediaSummary)
-            ? "No hay resumen disponible para esta especie."
-            : StripHtml(t.WikipediaSummary!));
-
-        var children = new List<View>
-        {
-            photo, name, scientific, facts,
-            PageHelpers.Heading("Descripción", 20), summary
-        };
-
+        var children = new List<View> { Ui.Photo(Ui.PlantImage(t.PhotoUrl), 280) };
         if (!string.IsNullOrWhiteSpace(t.DefaultPhoto?.Attribution))
-            children.Insert(1, new Label { Text = $"Foto: {t.DefaultPhoto!.Attribution}", FontSize = 11,
-                TextColor = Colors.DimGray, HorizontalOptions = LayoutOptions.Center });
+            children.Add(Ui.Muted($"📸 {t.DefaultPhoto!.Attribution}", 11));
 
-        if (!string.IsNullOrWhiteSpace(t.WikipediaUrl))
+        children.Add(new VerticalStackLayout
         {
-            var wiki = new Button { Text = "Ver en Wikipedia", CornerRadius = 24,
-                BackgroundColor = Colors.White, TextColor = Colors.Black };
-            wiki.Clicked += async (_, _) =>
-            {
-                try { await Browser.Default.OpenAsync(t.WikipediaUrl!, BrowserLaunchMode.SystemPreferred); }
-                catch (Exception ex) { await DisplayAlertAsync("No se pudo abrir", ex.Message, "Aceptar"); }
-            };
-            children.Add(wiki);
-        }
-
-        children.Add(PageHelpers.GreenButton("♡ Guardar en Mis plantas", async () =>
-        {
-            try
-            {
-                await _storage.SavePlantAsync(new Plant
-                {
-                    Id = $"inat-{t.Id}",
-                    CommonName = t.DisplayName,
-                    ScientificName = t.Name,
-                    Confidence = 1,
-                    PhotoPath = t.PhotoUrl,
-                    Description = string.IsNullOrWhiteSpace(t.WikipediaSummary)
-                        ? new Plant().Description : StripHtml(t.WikipediaSummary!),
-                    IdentifiedAt = DateTime.Now
-                });
-                await DisplayAlertAsync("Guardada", "La planta se agregó a Mis plantas.", "Aceptar");
-            }
-            catch (Exception ex)
-            {
-                await DisplayAlertAsync("No se pudo guardar", ex.Message, "Aceptar");
-            }
-        }));
-
-        Content = new ScrollView { Content = PageHelpers.Layout(children.ToArray()) };
-    }
-
-    private void ShowError(string message)
-    {
-        Content = new VerticalStackLayout
-        {
-            Spacing = 16, Padding = 24, VerticalOptions = LayoutOptions.Center,
+            Spacing = 2,
             Children =
             {
-                new Label { Text = "📡", FontSize = 48, HorizontalOptions = LayoutOptions.Center },
-                new Label { Text = message, FontSize = 16, TextColor = Colors.Black,
-                    HorizontalTextAlignment = TextAlignment.Center },
-                PageHelpers.GreenButton("🔄 Reintentar", async () => await LoadAsync())
+                Ui.Title(t.DisplayName, 28),
+                new Label { Text = t.Name, FontSize = 17, FontAttributes = FontAttributes.Italic, TextColor = Ui.InkMuted }
             }
+        });
+
+        var conservation = t.ConservationStatuses?.FirstOrDefault();
+        var facts = new (string Emoji, string Label, string Value)[]
+        {
+            ("🌿", "Familia", t.AncestorName("family") ?? "—"),
+            ("🧬", "Género", t.AncestorName("genus") ?? "—"),
+            ("📚", "Orden", t.AncestorName("order") ?? "—"),
+            ("👀", "Observaciones", t.ObservationsCount.ToString("N0")),
+            ("🛡️", "Conservación", conservation is null ? "Sin evaluar" : conservation.StatusName ?? conservation.Status ?? "—"),
+            ("🌎", "En inglés", t.EnglishCommonName ?? "—")
         };
+        var grid = new Grid
+        {
+            ColumnSpacing = 12, RowSpacing = 12,
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star) }
+        };
+        for (var i = 0; i < facts.Length; i++)
+        {
+            if (i % 2 == 0) grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            grid.Add(FactTile(facts[i].Emoji, facts[i].Label, facts[i].Value), i % 2, i / 2);
+        }
+        children.Add(grid);
+
+        children.Add(Ui.Section("Descripción"));
+        children.Add(Ui.Card(Ui.Body(description)));
+
+        Button? save = null;
+        save = Ui.PrimaryButton(alreadySaved ? "✓  Guardada en Mis plantas" : "♡  Guardar en Mis plantas", async () =>
+        {
+            await _storage.SavePlantAsync(new Plant
+            {
+                Id = id,
+                CommonName = t.DisplayName,
+                ScientificName = t.Name,
+                Family = t.AncestorName("family") ?? "",
+                Confidence = 1,
+                PhotoPath = t.PhotoUrl,
+                Description = description,
+                IdentifiedAt = DateTime.Now
+            });
+            save!.Text = "✓  Guardada en Mis plantas";
+            save.BackgroundColor = Ui.PrimaryDark;
+        });
+        if (alreadySaved) save.BackgroundColor = Ui.PrimaryDark;
+        children.Add(save);
+
+        if (!string.IsNullOrWhiteSpace(t.WikipediaUrl))
+            children.Add(Ui.SecondaryButton("🌐  Leer más en Wikipedia",
+                () => Browser.Default.OpenAsync(t.WikipediaUrl!, BrowserLaunchMode.SystemPreferred)));
+
+        Content = new ScrollView { Content = Ui.Stack(children.ToArray()) };
     }
 
-    private static void AddFact(Grid grid, string label, string value)
+    private static Border FactTile(string emoji, string label, string value) => Ui.Card(new VerticalStackLayout
     {
-        var row = grid.RowDefinitions.Count;
-        grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-        grid.Add(new Label { Text = label, FontAttributes = FontAttributes.Bold, TextColor = Colors.Black }, 0, row);
-        grid.Add(new Label { Text = value, TextColor = Colors.Black }, 1, row);
-    }
+        Spacing = 4,
+        Children =
+        {
+            new Label { Text = emoji, FontSize = 22 },
+            Ui.Muted(label, 12),
+            new Label { Text = value, FontFamily = Ui.Bold, FontSize = 14, TextColor = Ui.Ink,
+                LineBreakMode = LineBreakMode.WordWrap }
+        }
+    }, 14, radius: 18);
 
     private static string StripHtml(string html) =>
         WebUtility.HtmlDecode(Regex.Replace(html, "<.*?>", string.Empty)).Trim();
-
-    private static string Translate(string rank) => rank switch
-    {
-        "species" => "Especie",
-        "subspecies" => "Subespecie",
-        "variety" => "Variedad",
-        "genus" => "Género",
-        _ => rank
-    };
 }

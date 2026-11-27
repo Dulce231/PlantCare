@@ -1,0 +1,12 @@
+// Copia este archivo como "ApiKeys.Local.cs" (en esta misma carpeta) y pega tus claves.
+// ApiKeys.Local.cs está en .gitignore: tus claves nunca se suben a GitHub.
+namespace PlantCare.Services;
+
+public static partial class ApiKeys
+{
+    static partial void LoadLocal(ref string plantNet, ref string perenual)
+    {
+        plantNet = "PEGA_AQUI_TU_CLAVE_PLANTNET";   // https://my.plantnet.org/
+        perenual = "PEGA_AQUI_TU_CLAVE_PERENUAL";   // https://perenual.com/docs/api (opcional)
+    }
+}

@@ -1,196 +1,133 @@
-using PlantCare.Models;
 using PlantCare.Services;
 
 namespace PlantCare.Pages;
 
+/// <summary>
+/// Identificar en un solo paso: el usuario toma o elige una foto y la app la analiza automáticamente.
+/// </summary>
 public class IdentifyPage : ContentPage
 {
     private readonly PlantNetService _plantNet;
     private readonly PerenualService _perenual;
-    private string? _photoPath;
-    private readonly Image _preview;
-    private readonly Label _previewHint;
-    private readonly ActivityIndicator _loading;
-    private readonly Label _loadingText;
-    private readonly Button _identify;
+    private readonly Grid _overlay;
+    private bool _busy;
 
     public IdentifyPage(PlantNetService plantNet, PerenualService perenual)
     {
         _plantNet = plantNet;
         _perenual = perenual;
         Title = "Identificar";
-        BackgroundColor = PageHelpers.Cream;
+        this.AsTabRoot();
 
-        _preview = new Image { HeightRequest = 260, Aspect = Aspect.AspectFit, IsVisible = false };
-        _previewHint = new Label
+        var header = new VerticalStackLayout
         {
-            Text = "🪴\nAquí aparecerá tu foto", FontSize = 18, TextColor = Colors.DimGray,
-            HorizontalTextAlignment = TextAlignment.Center, Padding = 40, BackgroundColor = Colors.White
+            Spacing = 4,
+            Children =
+            {
+                Ui.Title("Identificar planta"),
+                Ui.Muted("Toma una foto de una hoja o flor y la analizamos al instante.", 15)
+            }
         };
 
-        var title = PageHelpers.Heading("Identificar planta");
-        var info = PageHelpers.Body("Toma una foto clara de las hojas o flores para intentar identificar la especie.");
-        var camera = PageHelpers.GreenButton("📷 Tomar foto", async () => await ChoosePhoto(true));
-        var gallery = new Button { Text = "🖼 Elegir imagen de galería",
-            CornerRadius = 24, BackgroundColor = Colors.White, TextColor = Colors.Black };
-        gallery.Clicked += async (_, _) => await ChoosePhoto(false);
+        var placeholder = new Border
+        {
+            HeightRequest = 230,
+            BackgroundColor = Ui.PrimarySoft,
+            Stroke = Ui.Primary,
+            StrokeThickness = 2,
+            StrokeDashArray = new DoubleCollection { 6, 4 },
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 24 },
+            Content = new VerticalStackLayout
+            {
+                Spacing = 8, VerticalOptions = LayoutOptions.Center, HorizontalOptions = LayoutOptions.Center,
+                Children =
+                {
+                    new Label { Text = "📷", FontSize = 52, HorizontalOptions = LayoutOptions.Center },
+                    new Label { Text = "Toca para tomar una foto", FontFamily = Ui.Bold, FontSize = 16,
+                        TextColor = Ui.PrimaryDark, HorizontalOptions = LayoutOptions.Center }
+                }
+            }
+        }.OnTap(() => Pick(camera: true));
 
-        _identify = PageHelpers.GreenButton("Buscar identificación", async () => await Identify());
-        _loading = new ActivityIndicator { Color = PageHelpers.Green, IsRunning = false, IsVisible = false };
-        _loadingText = new Label { Text = "Identificando planta...", IsVisible = false,
-            HorizontalOptions = LayoutOptions.Center, TextColor = Colors.Black };
+        var camera = Ui.PrimaryButton("📷  Tomar foto", () => Pick(camera: true));
+        var gallery = Ui.SecondaryButton("🖼  Elegir de la galería", () => Pick(camera: false));
 
-        Content = new ScrollView { Content = PageHelpers.Layout(title, info, _previewHint, _preview,
-            camera, gallery, _identify, _loading, _loadingText) };
+        var tips = Ui.Card(new VerticalStackLayout
+        {
+            Spacing = 8,
+            Children =
+            {
+                Ui.Title("Para una mejor identificación", 16),
+                Ui.Body("🍃  Enfoca una sola hoja, flor o fruto."),
+                Ui.Body("☀️  Usa buena luz natural, sin flash."),
+                Ui.Body("🎯  Acércate y evita fondos con otras plantas.")
+            }
+        });
+
+        var page = new ScrollView { Content = Ui.Stack(header, placeholder, camera, gallery, tips) };
+
+        _overlay = new Grid
+        {
+            IsVisible = false,
+            BackgroundColor = Color.FromArgb("#CCF5F8F3"),
+            Children =
+            {
+                Ui.Card(Ui.Loading("Analizando tu planta...\nEsto toma unos segundos."), 28)
+                    .Also(c => { c.HorizontalOptions = LayoutOptions.Center; c.VerticalOptions = LayoutOptions.Center; })
+            }
+        };
+
+        Content = new Grid { Children = { page, _overlay } };
     }
 
-    /// <summary>
-    /// Pide el permiso de cámara en tiempo de ejecución explicando antes para qué se usa.
-    /// Si el usuario lo niega, la app sigue funcionando y ofrece abrir los ajustes.
-    /// </summary>
-    private async Task<bool> EnsureCameraPermission()
+    private async Task Pick(bool camera)
     {
-        var status = await Permissions.CheckStatusAsync<Permissions.Camera>();
-        if (status == PermissionStatus.Granted) return true;
-
-        var accept = await DisplayAlertAsync("Permiso de cámara",
-            "PlantCare usa la cámara solo para tomar una foto de tu planta y poder identificarla. " +
-            "La foto se guarda únicamente en tu teléfono.",
-            "Continuar", "Ahora no");
-        if (!accept) return false;
-
-        status = await Permissions.RequestAsync<Permissions.Camera>();
-        if (status == PermissionStatus.Granted) return true;
-
-        var openSettings = await DisplayAlertAsync("Permiso denegado",
-            "Sin acceso a la cámara no se pueden tomar fotos, pero puedes elegir una imagen de la galería. " +
-            "Si cambias de opinión, puedes activar el permiso en los ajustes de la aplicación.",
-            "Abrir ajustes", "Aceptar");
-        if (openSettings) AppInfo.Current.ShowSettingsUI();
-        return false;
+        if (_busy) return;
+        var photoPath = await PhotoPicker.PickAsync(this, camera);
+        if (photoPath is not null)
+            await Identify(photoPath);
     }
 
-    private async Task ChoosePhoto(bool camera)
+    private async Task Identify(string photoPath)
     {
+        _busy = true;
+        _overlay.IsVisible = true;
         try
         {
-            FileResult? file;
-            if (camera)
-            {
-                if (!MediaPicker.Default.IsCaptureSupported)
-                {
-                    await DisplayAlertAsync("No disponible",
-                        "Este dispositivo no tiene una cámara disponible. Usa la galería.", "Aceptar");
-                    return;
-                }
-                if (!await EnsureCameraPermission()) return;
-                file = await MediaPicker.Default.CapturePhotoAsync();
-            }
-            else
-            {
-                var files = await MediaPicker.Default.PickPhotosAsync(new MediaPickerOptions { SelectionLimit = 1 });
-                file = files?.FirstOrDefault();
-            }
-
-            if (file is null) return;
-            var extension = Path.GetExtension(file.FileName);
-            if (string.IsNullOrWhiteSpace(extension)) extension = ".jpg";
-            var destination = Path.Combine(FileSystem.AppDataDirectory, $"plant-{Guid.NewGuid()}{extension}");
-            await using (var source = await file.OpenReadAsync())
-            await using (var target = File.Create(destination))
-            {
-                await source.CopyToAsync(target);
-            }
-            _photoPath = destination;
-            _preview.Source = ImageSource.FromFile(destination);
-            _preview.IsVisible = true;
-            _previewHint.IsVisible = false;
-        }
-        catch (FeatureNotSupportedException)
-        {
-            var message = camera
-                ? "No se encontró una aplicación de cámara disponible. Comprueba que el dispositivo o emulador tenga una cámara configurada."
-                : "No se encontró una aplicación disponible para elegir una imagen.";
-            await DisplayAlertAsync("No disponible", message, "Aceptar");
-        }
-        catch (PermissionException)
-        {
-            await DisplayAlertAsync("Permiso requerido",
-                "Permite el acceso a la cámara o a las fotos en los ajustes del teléfono.", "Aceptar");
-        }
-        catch (Exception ex)
-        {
-            await DisplayAlertAsync("Error", ex.Message, "Aceptar");
-        }
-    }
-
-    private void SetBusy(bool busy)
-    {
-        _loading.IsVisible = _loading.IsRunning = _loadingText.IsVisible = busy;
-        _identify.IsEnabled = !busy;
-    }
-
-    private async Task Identify()
-    {
-        if (string.IsNullOrWhiteSpace(_photoPath))
-        {
-            await DisplayAlertAsync("Falta una foto", "Toma una foto o elige una imagen primero.", "Aceptar");
-            return;
-        }
-
-        Plant plant;
-        try
-        {
-            SetBusy(true);
-            if (!await _plantNet.HasApiKeyAsync())
-            {
-                var demo = await DisplayAlertAsync("Falta la clave de Pl@ntNet",
-                    "Para identificar plantas reales agrega tu clave en Ajustes. ¿Quieres ver un resultado de prueba?",
-                    "Ver prueba", "Ir a Ajustes");
-                if (!demo)
-                {
-                    await Shell.Current.GoToAsync("//ajustes");
-                    return;
-                }
-                plant = PlantNetService.DemoPlant(_photoPath);
-            }
-            else
-            {
-                if (Connectivity.Current.NetworkAccess != NetworkAccess.Internet)
-                {
-                    await DisplayAlertAsync("Sin internet", new NoInternetException().Message, "Aceptar");
-                    return;
-                }
-                try
-                {
-                    plant = await _plantNet.IdentifyAsync(_photoPath);
-                }
-                catch (Exception ex)
-                {
-                    await DisplayAlertAsync("No se pudo identificar", ex.Message, "Aceptar");
-                    return;
-                }
-
-                try
-                {
-                    await _perenual.EnrichAsync(plant);
-                }
-                catch (Exception ex)
-                {
-                    await DisplayAlertAsync("Cuidados no disponibles",
-                        $"La planta sí se identificó, pero no se pudieron consultar sus cuidados: {ex.Message}", "Aceptar");
-                }
-            }
+            var plant = await _plantNet.IdentifyAsync(photoPath);
+            try { await _perenual.EnrichAsync(plant); }
+            catch { /* Los cuidados son opcionales: se muestran los generales. */ }
 
             await Shell.Current.GoToAsync(nameof(ResultPage), new Dictionary<string, object>
             {
-                ["plant"] = plant
+                ["plant"] = plant, ["saved"] = false
             });
         }
         catch (Exception ex)
         {
-            await DisplayAlertAsync("Error", ex.Message, "Aceptar");
+            _overlay.IsVisible = false;
+            var retry = await DisplayAlertAsync("No se pudo identificar", ErrorMessages.Friendly(ex),
+                "Reintentar", "Cancelar");
+            if (retry)
+            {
+                _busy = false;
+                await Identify(photoPath);
+                return;
+            }
         }
-        finally { SetBusy(false); }
+        finally
+        {
+            _overlay.IsVisible = false;
+            _busy = false;
+        }
+    }
+}
+
+internal static class ViewExtensions
+{
+    public static T Also<T>(this T value, Action<T> configure)
+    {
+        configure(value);
+        return value;
     }
 }

@@ -5,12 +5,13 @@ namespace PlantCare.Services;
 
 public class PerenualService
 {
-    private readonly HttpClient _http = new();
+    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(20) };
 
+    /// <summary>Agrega cuidados de Perenual si hay clave integrada; si no, se quedan los cuidados generales.</summary>
     public async Task EnrichAsync(Plant plant)
     {
-        var apiKey = await SecureStorage.Default.GetAsync("perenualApiKey");
-        if (string.IsNullOrWhiteSpace(apiKey)) return;
+        if (!ApiKeys.HasPerenual || plant.IsDemo) return;
+        var apiKey = ApiKeys.Perenual;
 
         var query = Uri.EscapeDataString(plant.ScientificName);
         var encodedKey = Uri.EscapeDataString(apiKey);
@@ -33,9 +34,19 @@ public class PerenualService
         var root = detailDoc.RootElement;
 
         plant.Description = ReadString(root, "description") ?? plant.Description;
-        plant.Watering = ReadString(root, "watering") ?? plant.Watering;
+        plant.Watering = TranslateWatering(ReadString(root, "watering")) ?? plant.Watering;
         plant.Sunlight = ReadArray(root, "sunlight") ?? plant.Sunlight;
     }
+
+    private static string? TranslateWatering(string? value) => value?.ToLowerInvariant() switch
+    {
+        null or "" => null,
+        "frequent" => "Frecuente: mantén la tierra ligeramente húmeda.",
+        "average" => "Moderado: riega cuando la capa superior de tierra esté seca.",
+        "minimum" => "Poco: deja secar la tierra por completo entre riegos.",
+        "none" => "Casi nada: solo riegos muy ocasionales.",
+        _ => value
+    };
 
     private static string? ReadString(JsonElement element, string key)
     {

@@ -4,61 +4,68 @@ using PlantCare.Models;
 
 namespace PlantCare.Services;
 
+/// <summary>Identifica plantas a partir de una foto usando Pl@ntNet (la clave está integrada en la app).</summary>
 public class PlantNetService
 {
-    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(40) };
+    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(45) };
 
-    public async Task<bool> HasApiKeyAsync()
-    {
-        try { return !string.IsNullOrWhiteSpace(await SecureStorage.Default.GetAsync("plantnetApiKey")); }
-        catch { return false; }
-    }
+    public static bool IsConfigured => ApiKeys.HasPlantNet;
 
-    /// <summary>Resultado de prueba para poder navegar la app sin clave de Pl@ntNet.</summary>
-    public static Plant DemoPlant(string photoPath) => new()
+    public async Task<Plant> IdentifyAsync(string photoPath, CancellationToken ct = default)
     {
-        CommonName = "Potus (resultado de prueba)",
-        ScientificName = "Epipremnum aureum",
-        Confidence = 0.87,
-        PhotoPath = photoPath,
-        Description = "Planta trepadora de interior muy resistente, originaria del sudeste asiático. " +
-                      "Este es un dato de prueba: agrega tu clave de Pl@ntNet en Ajustes para identificar de verdad.",
-        Watering = "Riega cuando los primeros 2-3 cm de tierra estén secos.",
-        Sunlight = "Luz indirecta brillante; tolera poca luz.",
-        Temperature = "Entre 18 °C y 29 °C; evita corrientes frías.",
-        IdentifiedAt = DateTime.Now
-    };
+        if (!IsConfigured)
+        {
+            // Modo demostración: la app sigue siendo navegable sin clave.
+            await Task.Delay(1200, ct);
+            return DemoPlant(photoPath);
+        }
 
-    public async Task<Plant> IdentifyAsync(string photoPath)
-    {
-        var apiKey = await SecureStorage.Default.GetAsync("plantnetApiKey");
-        if (string.IsNullOrWhiteSpace(apiKey))
-            throw new InvalidOperationException(
-                "Agrega tu clave de Pl@ntNet en Ajustes antes de identificar plantas.");
+        if (Connectivity.Current.NetworkAccess != NetworkAccess.Internet)
+            throw new NoInternetException();
 
         using var form = new MultipartFormDataContent();
         await using var stream = File.OpenRead(photoPath);
         var image = new StreamContent(stream);
-        image.Headers.ContentType = new MediaTypeHeaderValue("image/jpeg");
+        image.Headers.ContentType = new MediaTypeHeaderValue(
+            photoPath.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ? "image/png" : "image/jpeg");
         form.Add(image, "images", Path.GetFileName(photoPath));
+        form.Add(new StringContent("auto"), "organs");
 
-        var url = $"https://my-api.plantnet.org/v2/identify/all?lang=es&api-key={Uri.EscapeDataString(apiKey)}";
-        using var response = await _http.PostAsync(url, form);
-        var json = await response.Content.ReadAsStringAsync();
+        var url = "https://my-api.plantnet.org/v2/identify/all?lang=es&nb-results=4" +
+                  $"&api-key={Uri.EscapeDataString(ApiKeys.PlantNet)}";
+        using var response = await _http.PostAsync(url, form, ct);
+        var json = await response.Content.ReadAsStringAsync(ct);
 
+        if ((int)response.StatusCode == 404)
+            throw new InvalidOperationException("No reconocimos ninguna planta en la foto. Prueba acercándote a una hoja o flor.");
         if (!response.IsSuccessStatusCode)
-            throw new HttpRequestException($"Pl@ntNet respondió {(int)response.StatusCode}: {json}");
+            throw new HttpRequestException($"El servicio de identificación respondió con un error ({(int)response.StatusCode}).");
 
         using var doc = JsonDocument.Parse(json);
         if (!doc.RootElement.TryGetProperty("results", out var results) ||
             results.ValueKind != JsonValueKind.Array || results.GetArrayLength() == 0)
-            throw new InvalidOperationException("No se encontró una identificación. Intenta con otra foto.");
+            throw new InvalidOperationException("No reconocimos ninguna planta en la foto. Intenta con otra foto.");
 
-        var first = results[0];
-        var score = first.TryGetProperty("score", out var scoreElement)
-            ? scoreElement.GetDouble() : 0;
+        var candidates = results.EnumerateArray().Select(ReadCandidate).ToList();
+        var best = candidates[0];
 
-        var species = first.GetProperty("species");
+        return new Plant
+        {
+            CommonName = best.Common,
+            ScientificName = best.Scientific,
+            Family = best.Family,
+            Confidence = best.Score,
+            PhotoPath = photoPath,
+            Alternatives = candidates.Skip(1).Where(c => c.Score >= 0.02)
+                .Select(c => $"{c.Common} ({c.Score:P0})").ToList(),
+            IdentifiedAt = DateTime.Now
+        };
+    }
+
+    private static (string Common, string Scientific, string Family, double Score) ReadCandidate(JsonElement result)
+    {
+        var score = result.TryGetProperty("score", out var s) && s.ValueKind == JsonValueKind.Number ? s.GetDouble() : 0;
+        var species = result.GetProperty("species");
         var scientific = species.TryGetProperty("scientificNameWithoutAuthor", out var sci)
             ? sci.GetString() ?? "Especie desconocida" : "Especie desconocida";
 
@@ -66,14 +73,29 @@ public class PlantNetService
         if (species.TryGetProperty("commonNames", out var names) &&
             names.ValueKind == JsonValueKind.Array && names.GetArrayLength() > 0)
             common = names[0].GetString() ?? scientific;
+        if (common.Length > 0) common = char.ToUpper(common[0]) + common[1..];
 
-        return new Plant
-        {
-            CommonName = common,
-            ScientificName = scientific,
-            Confidence = score,
-            PhotoPath = photoPath,
-            IdentifiedAt = DateTime.Now
-        };
+        var family = species.TryGetProperty("family", out var fam) &&
+                     fam.TryGetProperty("scientificNameWithoutAuthor", out var famName)
+            ? famName.GetString() ?? "" : "";
+
+        return (common, scientific, family, score);
     }
+
+    public static Plant DemoPlant(string photoPath) => new()
+    {
+        CommonName = "Potus",
+        ScientificName = "Epipremnum aureum",
+        Family = "Araceae",
+        Confidence = 0.87,
+        PhotoPath = photoPath,
+        IsDemo = true,
+        Description = "Planta trepadora de interior muy resistente, originaria del sudeste asiático. " +
+                      "Sus hojas en forma de corazón purifican el aire y crece rápido con pocos cuidados.",
+        Watering = "Riega cuando los primeros 2-3 cm de tierra estén secos (aprox. 1 vez por semana).",
+        Sunlight = "Luz indirecta brillante; tolera rincones con poca luz.",
+        Temperature = "Entre 18 °C y 29 °C; evita corrientes de aire frío.",
+        Alternatives = new() { "Filodendro (6%)", "Singonio (3%)" },
+        IdentifiedAt = DateTime.Now
+    };
 }

@@ -68,6 +68,7 @@ public static class ErrorMessages
         HttpRequestException => "No se pudo conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo.",
         TaskCanceledException => "La solicitud tardó demasiado. Inténtalo de nuevo.",
         System.Text.Json.JsonException => "El servidor respondió con datos inesperados.",
+        InvalidOperationException => ex.Message,
         _ => $"Ocurrió un error: {ex.Message}"
     };
 }

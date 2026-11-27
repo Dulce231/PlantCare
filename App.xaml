@@ -4,22 +4,23 @@
              x:Class="PlantCare.App">
     <Application.Resources>
         <ResourceDictionary>
-            <Color x:Key="Green">#5E9F45</Color>
-            <Color x:Key="DarkGreen">#294B2B</Color>
-            <Color x:Key="Cream">#F7F6EF</Color>
+            <Color x:Key="Primary">#2E7D4F</Color>
+            <Color x:Key="Ink">#1C2B22</Color>
+            <Color x:Key="Background">#F5F8F3</Color>
+
             <Style TargetType="Label">
-                <Setter Property="TextColor" Value="Black" />
+                <Setter Property="TextColor" Value="{StaticResource Ink}" />
+                <Setter Property="FontFamily" Value="OpenSansRegular" />
             </Style>
-            <Style TargetType="Entry">
-                <Setter Property="TextColor" Value="Black" />
-                <Setter Property="PlaceholderColor" Value="Black" />
+            <Style TargetType="Button">
+                <Setter Property="FontFamily" Value="OpenSansSemibold" />
             </Style>
-            <Style TargetType="Picker">
-                <Setter Property="TextColor" Value="Black" />
-                <Setter Property="TitleColor" Value="Black" />
+            <Style TargetType="SearchBar">
+                <Setter Property="TextColor" Value="{StaticResource Ink}" />
+                <Setter Property="FontFamily" Value="OpenSansRegular" />
             </Style>
-            <Style TargetType="TimePicker">
-                <Setter Property="TextColor" Value="Black" />
+            <Style TargetType="ContentPage" ApplyToDerivedTypes="True">
+                <Setter Property="BackgroundColor" Value="{StaticResource Background}" />
             </Style>
         </ResourceDictionary>
     </Application.Resources>
