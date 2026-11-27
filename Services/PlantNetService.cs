@@ -20,8 +20,7 @@ public class PlantNetService
             return DemoPlant(photoPath);
         }
 
-        if (Connectivity.Current.NetworkAccess != NetworkAccess.Internet)
-            throw new NoInternetException();
+        if (Network.IsOffline()) throw new NoInternetException();
 
         using var form = new MultipartFormDataContent();
         await using var stream = File.OpenRead(photoPath);

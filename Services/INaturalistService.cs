@@ -33,7 +33,7 @@ public class INaturalistService
         if (!string.IsNullOrWhiteSpace(search))
             url += $"&q={Uri.EscapeDataString(search.Trim())}";
 
-        var response = await _http.GetFromJsonAsync<TaxaResponse>(url, ct);
+        var response = await _http.GetFromJsonAsync(url, INaturalistJsonContext.Default.TaxaResponse, ct);
         return response ?? new TaxaResponse();
     }
 
@@ -41,15 +41,27 @@ public class INaturalistService
     public async Task<Taxon> GetTaxonAsync(int id, CancellationToken ct = default)
     {
         EnsureInternet();
-        var response = await _http.GetFromJsonAsync<TaxaResponse>($"taxa/{id}?locale=es", ct);
+        var response = await _http.GetFromJsonAsync($"taxa/{id}?locale=es", INaturalistJsonContext.Default.TaxaResponse, ct);
         return response?.Results.FirstOrDefault()
             ?? throw new InvalidOperationException("No se encontró información de esta especie.");
     }
 
     private static void EnsureInternet()
     {
-        if (Connectivity.Current.NetworkAccess != NetworkAccess.Internet)
-            throw new NoInternetException();
+        if (Network.IsOffline()) throw new NoInternetException();
+    }
+}
+
+public static class Network
+{
+    /// <summary>
+    /// True solo cuando el teléfono no tiene ninguna red (p. ej. modo avión).
+    /// Si la comprobación falla o la red es "limitada" (común en emuladores), se intenta la petición igualmente.
+    /// </summary>
+    public static bool IsOffline()
+    {
+        try { return Connectivity.Current.NetworkAccess == NetworkAccess.None; }
+        catch { return false; }
     }
 }
 
@@ -65,6 +77,7 @@ public static class ErrorMessages
     public static string Friendly(Exception ex) => ex switch
     {
         NoInternetException => ex.Message,
+        HttpRequestException when Network.IsOffline() => new NoInternetException().Message,
         HttpRequestException => "No se pudo conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo.",
         TaskCanceledException => "La solicitud tardó demasiado. Inténtalo de nuevo.",
         System.Text.Json.JsonException => "El servidor respondió con datos inesperados.",

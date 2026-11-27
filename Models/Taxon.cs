@@ -58,3 +58,7 @@ public class ConservationStatus
     [JsonPropertyName("status_name")] public string? StatusName { get; set; }
     [JsonPropertyName("authority")] public string? Authority { get; set; }
 }
+
+/// <summary>Serializador generado en compilación: funciona igual en Debug y en Release (con recorte/AOT).</summary>
+[JsonSerializable(typeof(TaxaResponse))]
+internal partial class INaturalistJsonContext : JsonSerializerContext { }
