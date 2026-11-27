@@ -88,6 +88,10 @@ public static partial class PlantDescription
             !familyPhrase.Contains(commonName, StringComparison.OrdinalIgnoreCase))
             parts.Add(familyPhrase + ".");
 
+        var kind = KindRegex().Match(text);
+        if (kind.Success)
+            parts.Add($"Es una planta {kind.Groups[1].Value.ToLowerInvariant()}.");
+
         var origin = OriginRegex().Match(text);
         if (origin.Success)
             parts.Add($"Es originaria {origin.Groups[1].Value.ToLowerInvariant()} {CutAtClause(origin.Groups[2].Value)}.");
@@ -162,10 +166,13 @@ public static partial class PlantDescription
         return cut.Trim().TrimEnd('.', ',');
     }
 
+    [GeneratedRegex(@"es un[ao]?\s+(?:especie|planta)\s+(?:de\s+)?(trepadora|enredadera|arbustiva|acuática|rastrera|suculenta|carnívora|epífita|aromática|medicinal|ornamental|de interior)", RegexOptions.IgnoreCase)]
+    private static partial Regex KindRegex();
+
     [GeneratedRegex(@"(?:nativ[ao]s?|originari[ao]s?|endémic[ao]s?|procedente)\s+(del?|de la)\s+([^.;]+)", RegexOptions.IgnoreCase)]
     private static partial Regex OriginRegex();
 
-    [GeneratedRegex(@"conocid[ao]s?\s+(?:popularmente\s+|comúnmente\s+|vulgarmente\s+|también\s+)?como\s+([^.;(]+)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"(?:conocid|llamad|denominad)[ao]s?\s+(?:popularmente\s+|comúnmente\s+|vulgarmente\s+|también\s+)?(?:como\s+)?([^.;(]+)", RegexOptions.IgnoreCase)]
     private static partial Regex NicknameRegex();
 
     [GeneratedRegex(@"(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ])")]

@@ -86,10 +86,9 @@ public class TaxonDetailPage : ContentPage, IQueryAttributable
         var facts = new (string Emoji, string Label, string Value)[]
         {
             ("🌿", "Familia", t.AncestorName("family") ?? "—"),
-            ("🧬", "Género", t.AncestorName("genus") ?? "—"),
-            ("📚", "Orden", t.AncestorName("order") ?? "—"),
-            ("👀", "Observaciones", t.ObservationsCount.ToString("N0")),
-            ("🛡️", "Conservación", conservation is null ? "Sin evaluar" : conservation.StatusName ?? conservation.Status ?? "—"),
+            ("👀", "Avistamientos", $"Vista {t.ObservationsCount:N0} veces por personas en la naturaleza"),
+            ("🛡️", "¿Está en peligro?", ConservationText(conservation?.Status ?? conservation?.StatusName)),
+            ("📏", "Tipo", t.Rank == "species" ? "Especie" : t.Rank),
             ("🌎", "En inglés", t.EnglishCommonName ?? "—")
         };
         var grid = new Grid
@@ -134,6 +133,21 @@ public class TaxonDetailPage : ContentPage, IQueryAttributable
 
         Content = new ScrollView { Content = Ui.Stack(children.ToArray()) };
     }
+
+    /// <summary>Traduce los códigos de la UICN (LC, VU, EN...) a frases sencillas.</summary>
+    private static string ConservationText(string? status) => status?.Trim().ToUpperInvariant() switch
+    {
+        null or "" => "Sin datos",
+        "LC" or "LEAST CONCERN" => "No, es común",
+        "NT" or "NEAR THREATENED" => "Casi amenazada",
+        "VU" or "VULNERABLE" => "Vulnerable",
+        "EN" or "ENDANGERED" => "Sí, en peligro",
+        "CR" or "CRITICALLY ENDANGERED" => "Sí, en peligro crítico",
+        "EW" => "Extinta en la naturaleza",
+        "EX" or "EXTINCT" => "Extinta",
+        "DD" => "Sin datos suficientes",
+        var other => other
+    };
 
     private static Border FactTile(string emoji, string label, string value) => Ui.Card(new VerticalStackLayout
     {
