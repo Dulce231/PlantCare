@@ -10,6 +10,7 @@ public class IdentifyPage : ContentPage
     private readonly PlantNetService _plantNet;
     private readonly PerenualService _perenual;
     private readonly Grid _overlay;
+    private readonly Border _photoFrame;
     private bool _busy;
 
     public IdentifyPage(PlantNetService plantNet, PerenualService perenual)
@@ -29,7 +30,7 @@ public class IdentifyPage : ContentPage
             }
         };
 
-        var placeholder = new Border
+        _photoFrame = new Border
         {
             HeightRequest = 230,
             BackgroundColor = Ui.PrimarySoft,
@@ -47,7 +48,8 @@ public class IdentifyPage : ContentPage
                         TextColor = Ui.PrimaryDark, HorizontalOptions = LayoutOptions.Center }
                 }
             }
-        }.OnTap(() => Pick(camera: true));
+        };
+        _photoFrame.OnTap(() => Pick(camera: true));
 
         var camera = Ui.PrimaryButton("📷  Tomar foto", () => Pick(camera: true));
         var gallery = Ui.SecondaryButton("🖼  Elegir de la galería", () => Pick(camera: false));
@@ -64,12 +66,12 @@ public class IdentifyPage : ContentPage
             }
         });
 
-        var page = new ScrollView { Content = Ui.Stack(header, placeholder, camera, gallery, tips) };
+        var page = new ScrollView { Content = Ui.Stack(header, _photoFrame, camera, gallery, tips) };
 
         _overlay = new Grid
         {
             IsVisible = false,
-            BackgroundColor = Color.FromArgb("#CCF5F8F3"),
+            BackgroundColor = Color.FromArgb("#99F5F8F3"),
             Children =
             {
                 Ui.Card(Ui.Loading("Analizando tu planta...\nEsto toma unos segundos."), 28)
@@ -84,42 +86,65 @@ public class IdentifyPage : ContentPage
     {
         if (_busy) return;
         var photoPath = await PhotoPicker.PickAsync(this, camera);
-        if (photoPath is not null)
-            await Identify(photoPath);
+        if (photoPath is null) return;
+
+        ShowPhoto(photoPath);
+        await Identify(photoPath);
+    }
+
+    /// <summary>Muestra la foto tomada en el recuadro para que el usuario vea qué se va a analizar.</summary>
+    private void ShowPhoto(string photoPath)
+    {
+        _photoFrame.HeightRequest = 300;
+        _photoFrame.StrokeDashArray = null;
+        _photoFrame.StrokeThickness = 0;
+        _photoFrame.Content = new Grid
+        {
+            Children =
+            {
+                new Image { Source = ImageSource.FromFile(photoPath), Aspect = Aspect.AspectFill },
+                Ui.Chip("📷 Toca para tomar otra", Color.FromArgb("#CC1C2B22"), Colors.White)
+                    .Also(c => { c.VerticalOptions = LayoutOptions.End; c.Margin = 12; })
+            }
+        };
+    }
+
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+        // Al volver a esta pantalla (desde el resultado o la cámara) nunca debe quedar el aviso de carga.
+        if (!_busy) _overlay.IsVisible = false;
     }
 
     private async Task Identify(string photoPath)
     {
+        Models.Plant plant;
         _busy = true;
         _overlay.IsVisible = true;
         try
         {
-            var plant = await _plantNet.IdentifyAsync(photoPath);
+            plant = await _plantNet.IdentifyAsync(photoPath);
             try { await _perenual.EnrichAsync(plant); }
             catch { /* Los cuidados son opcionales: se muestran los generales. */ }
-
-            await Shell.Current.GoToAsync(nameof(ResultPage), new Dictionary<string, object>
-            {
-                ["plant"] = plant, ["saved"] = false
-            });
         }
         catch (Exception ex)
         {
+            _busy = false;
             _overlay.IsVisible = false;
             var retry = await DisplayAlertAsync("No se pudo identificar", ErrorMessages.Friendly(ex),
                 "Reintentar", "Cancelar");
-            if (retry)
-            {
-                _busy = false;
-                await Identify(photoPath);
-                return;
-            }
+            if (retry) await Identify(photoPath);
+            return;
         }
-        finally
+
+        // Se oculta el aviso ANTES de navegar: en Android, GoToAsync puede no terminar
+        // si se llama justo al volver de la cámara/galería, y el aviso se quedaba pegado.
+        _busy = false;
+        _overlay.IsVisible = false;
+        await Ui.Run(() => Shell.Current.GoToAsync(nameof(ResultPage), new Dictionary<string, object>
         {
-            _overlay.IsVisible = false;
-            _busy = false;
-        }
+            ["plant"] = plant, ["saved"] = false
+        }));
     }
 }
 

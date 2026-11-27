@@ -38,7 +38,17 @@ public class PlantNetService
         if ((int)response.StatusCode == 404)
             throw new InvalidOperationException("No reconocimos ninguna planta en la foto. Prueba acercándote a una hoja o flor.");
         if (!response.IsSuccessStatusCode)
-            throw new HttpRequestException($"El servicio de identificación respondió con un error ({(int)response.StatusCode}).");
+        {
+            Android.Util.Log.Warn("PlantCare", $"Pl@ntNet {(int)response.StatusCode}: {json}");
+            throw new InvalidOperationException((int)response.StatusCode switch
+            {
+                401 or 403 => "La clave de Pl@ntNet no es válida o no tiene permiso. Revisa ApiKeys.Local.cs.",
+                413 => "La foto es demasiado grande. Intenta con otra.",
+                429 => "Se alcanzó el límite diario de identificaciones de Pl@ntNet. Intenta mañana.",
+                400 => "Pl@ntNet no pudo leer la imagen. Prueba con otra foto (JPG o PNG).",
+                _ => $"El servicio de identificación respondió con un error ({(int)response.StatusCode})."
+            });
+        }
 
         using var doc = JsonDocument.Parse(json);
         if (!doc.RootElement.TryGetProperty("results", out var results) ||

@@ -20,11 +20,11 @@ public static class PhotoPicker
                     return null;
                 }
                 if (!await EnsureCameraPermission(page)) return null;
-                file = await MediaPicker.Default.CapturePhotoAsync();
+                file = await MediaPicker.Default.CapturePhotoAsync(Options(1));
             }
             else
             {
-                var files = await MediaPicker.Default.PickPhotosAsync(new MediaPickerOptions { SelectionLimit = 1 });
+                var files = await MediaPicker.Default.PickPhotosAsync(Options(1));
                 file = files?.FirstOrDefault();
             }
 
@@ -56,6 +56,20 @@ public static class PhotoPicker
         }
         return null;
     }
+
+    /// <summary>
+    /// Reduce la foto a 1600 px, la endereza según la orientación de la cámara y la comprime.
+    /// Así se envía rápido (unos cientos de KB en vez de varios MB) y Pl@ntNet la lee correctamente.
+    /// </summary>
+    private static MediaPickerOptions Options(int limit) => new()
+    {
+        SelectionLimit = limit,
+        MaximumWidth = 1600,
+        MaximumHeight = 1600,
+        CompressionQuality = 85,
+        RotateImage = true,
+        Title = "Foto de tu planta"
+    };
 
     private static async Task<bool> EnsureCameraPermission(Page page)
     {
