@@ -29,7 +29,7 @@ public class ExplorePage : ContentPage
     private readonly HorizontalStackLayout _chips = new() { Spacing = 8 };
 
     private CancellationTokenSource? _cts;
-    private bool _isLoading, _hasMore = true, _loadedOnce;
+    private bool _isLoading, _hasMore = true, _loadedOnce, _updatingSearchText;
     private int _page;
     private string? _query;
 
@@ -48,7 +48,7 @@ public class ExplorePage : ContentPage
         _search.SearchButtonPressed += async (_, _) => await StartSearch(_search.Text);
         _search.TextChanged += async (_, e) =>
         {
-            if (string.IsNullOrWhiteSpace(e.NewTextValue) && _query is not null)
+            if (!_updatingSearchText && string.IsNullOrWhiteSpace(e.NewTextValue) && _query is not null)
                 await StartSearch(null);
         };
         var searchCard = Ui.Card(_search, 0, radius: 26);
@@ -57,7 +57,9 @@ public class ExplorePage : ContentPage
         foreach (var (label, query) in QuickSearches)
             _chips.Children.Add(Ui.Chip(label, Ui.Surface, Ui.Ink).OnTap(async () =>
             {
+                _updatingSearchText = true;
                 _search.Text = query;
+                _updatingSearchText = false;
                 await StartSearch(query);
             }));
 
@@ -150,6 +152,8 @@ public class ExplorePage : ContentPage
         _cts?.Cancel();
         _cts = new CancellationTokenSource();
         _isLoading = false;
+        _footer.IsVisible = false;
+        _status.Text = "";
         _items.Clear();
         _page = 0;
         _hasMore = true;
@@ -187,6 +191,8 @@ public class ExplorePage : ContentPage
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception ex)
         {
+            if (token.IsCancellationRequested) return;
+
             if (_items.Count == 0)
             {
                 _status.Text = "";
@@ -195,16 +201,26 @@ public class ExplorePage : ContentPage
             else
             {
                 _footer.IsVisible = false;
-                _isLoading = false;
-                var retry = await DisplayAlertAsync("Sin conexión", ErrorMessages.Friendly(ex), "Reintentar", "Cancelar");
-                if (retry) await LoadNextPage();
-                return;
+                _hasMore = false;
+                var retry = await DisplayAlertAsync("No se pudieron cargar más plantas", ErrorMessages.Friendly(ex), "Reintentar", "Cancelar");
+                if (!token.IsCancellationRequested)
+                {
+                    _hasMore = true;
+                    if (retry)
+                    {
+                        _isLoading = false;
+                        await LoadNextPage();
+                    }
+                }
             }
         }
         finally
         {
-            _footer.IsVisible = false;
-            if (!token.IsCancellationRequested) _isLoading = false;
+            if (!token.IsCancellationRequested)
+            {
+                _footer.IsVisible = false;
+                _isLoading = false;
+            }
         }
     }
 

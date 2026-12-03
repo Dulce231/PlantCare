@@ -10,7 +10,7 @@ public class TaxaResponse
     [JsonPropertyName("total_results")] public int TotalResults { get; set; }
     [JsonPropertyName("page")] public int Page { get; set; }
     [JsonPropertyName("per_page")] public int PerPage { get; set; }
-    [JsonPropertyName("results")] public List<Taxon> Results { get; set; } = new();
+    [JsonRequired, JsonPropertyName("results")] public List<Taxon> Results { get; set; } = new();
 }
 
 public class Taxon

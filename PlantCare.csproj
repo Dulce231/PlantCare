@@ -31,4 +31,7 @@
     <MauiAsset Remove="PlantCare\**\*" />
     <None Remove="PlantCare\**\*" />
   </ItemGroup>
+  <ItemGroup Condition="'$(ExcludeLocalApiKeys)' == 'true'">
+    <Compile Remove="Services\ApiKeys.Local.cs" />
+  </ItemGroup>
 </Project>

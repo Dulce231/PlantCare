@@ -77,8 +77,8 @@ public static class PhotoPicker
         if (status == PermissionStatus.Granted) return true;
 
         var accept = await page.DisplayAlertAsync("📷 Permiso de cámara",
-            "PlantCare usa la cámara solo para fotografiar tu planta e identificarla. " +
-            "La foto se guarda únicamente en tu teléfono.",
+            "PlantCare usa la cámara para fotografiar tu planta e identificarla. " +
+            "La foto se guarda en tu teléfono y, si usas Pl@ntNet, se envía a ese servicio para identificarla.",
             "Continuar", "Ahora no");
         if (!accept) return false;
 

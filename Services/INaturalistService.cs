@@ -34,7 +34,9 @@ public class INaturalistService
             url += $"&q={Uri.EscapeDataString(search.Trim())}";
 
         var response = await _http.GetFromJsonAsync(url, INaturalistJsonContext.Default.TaxaResponse, ct);
-        return response ?? new TaxaResponse();
+        if (response?.Results is null)
+            throw new System.Text.Json.JsonException("La respuesta no contiene una lista de especies.");
+        return response;
     }
 
     /// <summary>Obtiene el detalle completo de una especie (resumen, familia, estado de conservación...).</summary>
@@ -42,7 +44,7 @@ public class INaturalistService
     {
         EnsureInternet();
         var response = await _http.GetFromJsonAsync($"taxa/{id}?locale=es", INaturalistJsonContext.Default.TaxaResponse, ct);
-        return response?.Results.FirstOrDefault()
+        return response?.Results?.FirstOrDefault()
             ?? throw new InvalidOperationException("No se encontró información de esta especie.");
     }
 

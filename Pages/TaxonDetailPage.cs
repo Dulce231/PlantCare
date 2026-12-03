@@ -12,6 +12,7 @@ public class TaxonDetailPage : ContentPage, IQueryAttributable
     private readonly PlantStorageService _storage;
     private Taxon? _summary;
     private CancellationTokenSource? _cts;
+    private bool _detailLoaded;
 
     public TaxonDetailPage(INaturalistService api, PlantStorageService storage)
     {
@@ -26,6 +27,7 @@ public class TaxonDetailPage : ContentPage, IQueryAttributable
         if (query.TryGetValue("taxon", out var value) && value is Taxon taxon)
         {
             _summary = taxon;
+            _detailLoaded = false;
             Title = taxon.DisplayName;
             _ = LoadAsync();
         }
@@ -33,6 +35,13 @@ public class TaxonDetailPage : ContentPage, IQueryAttributable
         {
             Content = Ui.EmptyState("🤔", "Sin información", "No se recibió la planta seleccionada.");
         }
+    }
+
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+        if (_summary is not null && !_detailLoaded && _cts?.IsCancellationRequested == true)
+            _ = LoadAsync();
     }
 
     protected override void OnDisappearing()
@@ -52,19 +61,21 @@ public class TaxonDetailPage : ContentPage, IQueryAttributable
         try
         {
             var detail = await _api.GetTaxonAsync(_summary.Id, token);
-            await ShowDetail(detail);
+            await ShowDetail(detail, token);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception ex)
         {
-            Content = Ui.ErrorState(ErrorMessages.Friendly(ex), LoadAsync);
+            if (!token.IsCancellationRequested)
+                Content = Ui.ErrorState(ErrorMessages.Friendly(ex), LoadAsync);
         }
     }
 
-    private async Task ShowDetail(Taxon t)
+    private async Task ShowDetail(Taxon t, CancellationToken token)
     {
         var id = $"inat-{t.Id}";
         var alreadySaved = await _storage.IsSavedAsync(id);
+        token.ThrowIfCancellationRequested();
         var description = PlantDescription.Simplify(t.DisplayName, t.Name, t.AncestorName("family") ?? "", t.WikipediaSummary);
         var fullDescription = PlantDescription.Clean(t.WikipediaSummary);
 
@@ -133,6 +144,7 @@ public class TaxonDetailPage : ContentPage, IQueryAttributable
                 () => Browser.Default.OpenAsync(t.WikipediaUrl!, BrowserLaunchMode.SystemPreferred)));
 
         Content = new ScrollView { Content = Ui.Stack(children.ToArray()) };
+        _detailLoaded = true;
     }
 
     /// <summary>Traduce los códigos de la UICN (LC, VU, EN...) a frases sencillas.</summary>
