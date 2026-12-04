@@ -19,58 +19,43 @@ PlantCare ayuda a conocer plantas mediante una foto, explorar especies y guardar
 
 ## Capturas de pantalla
 
-Para agregar tus imágenes, crea la carpeta `docs/capturas` en el repositorio y guarda cada captura con el nombre indicado. Después, en este archivo, elimina `<!--` y `-->` de la línea correspondiente para que se muestre la imagen. Si usas otro nombre o formato, actualiza también la ruta.
+Las capturas de pantalla de la aplicación:
 
 ### Inicio
 
-Archivo: `docs/capturas/inicio.png`
-
-<!-- ![Pantalla de inicio de PlantCare](docs/capturas/inicio.png) -->
+![Pantalla de inicio de PlantCare](docs/capturas/inicio.png)
 
 ### Identificar planta
 
-Archivo: `docs/capturas/identificar.png`
+![Pantalla para identificar una planta](docs/capturas/identificar.png)
 
-<!-- ![Pantalla para identificar una planta](docs/capturas/identificar.png) -->
+### Seleccionar una imagen de la galería
+
+![Selección de imagen desde la galería](docs/capturas/galeria.png)
+
+### Tomar una foto
+
+![Captura de una planta con la cámara](docs/capturas/camara.png)
 
 ### Resultado de identificación
 
-Archivo: `docs/capturas/galeria.png`
-
-<!-- ![Pantalla para identificar una planta](docs/capturas/galeria.png) -->
-
-Archivo: `docs/capturas/camara.png`
-
-<!-- ![Pantalla para identificar una planta](docs/capturas/camara.png) -->
-
-Archivo: `docs/capturas/resultado.png`
-
-<!-- ![Resultado de la identificación de una planta](docs/capturas/resultado.png) -->
+![Resultado de la identificación de una planta](docs/capturas/resultado.png)
 
 ### Explorar especies
 
-Archivo: `docs/capturas/explorar.png`
-
-<!-- ![Pantalla para explorar especies](docs/capturas/explorar.png) -->
+![Pantalla para explorar especies](docs/capturas/explorar.png)
 
 ### Detalle de una especie
 
-Archivo: `docs/capturas/detalle-especie.png`
-
-<!-- ![Detalle de una especie](docs/capturas/detalle-especie.png) -->
+![Detalle de una especie](docs/capturas/detalle-especie.png)
 
 ### Mis plantas
 
-Archivo: `docs/capturas/mis-plantas.png`
-
-<!-- ![Colección de plantas guardadas](docs/capturas/mis-plantas.png) -->
-
-### Detalle de una planta guardada
-
+![Colección de plantas guardadas](docs/capturas/mis-plantas.png)
 
 ## Video de demostración
 
-[Ver video de demostración](docs/PlantCare.mp4)
+[▶ Ver o descargar el video de demostración](docs/PlantCare.mp4)
 
 ## Ejecutar
 
