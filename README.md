@@ -1,4 +1,4 @@
-corrige todos #PlantCare — .NET MAUI (Android)
+PlantCare — .NET MAUI (Android)
 
 PlantCare ayuda a conocer plantas mediante una foto, explorar especies y guardar una colección personal. Es un proyecto educativo para Android; sus identificaciones son orientativas y no sustituyen la asesoría de un especialista.
 
