@@ -1,4 +1,4 @@
-corrige todos # 🌱 PlantCare — .NET MAUI (Android)
+corrige todos #PlantCare — .NET MAUI (Android)
 
 PlantCare ayuda a conocer plantas mediante una foto, explorar especies y guardar una colección personal. Es un proyecto educativo para Android; sus identificaciones son orientativas y no sustituyen la asesoría de un especialista.
 
@@ -55,7 +55,7 @@ Las capturas de pantalla de la aplicación:
 
 ## Video de demostración
 
-[▶ Ver o descargar el video de demostración](docs/PlantCare.mp4)
+[ Ver o descargar el video de demostración](docs/PlantCare.mp4)
 
 ## Ejecutar
 
@@ -113,10 +113,3 @@ La identificación real requiere configurar una clave de Pl@ntNet; sin ella se u
 - [ ] Conceder y negar el permiso de cámara; probar la galería.
 - [ ] Verificar el nombre e ícono de PlantCare en el dispositivo.
 - [ ] Añadir las capturas, enlazar el video y subir el APK probado a Releases.
-
-## Guion de presentación
-
-En 3 a 5 minutos: explica el problema de conocer y organizar plantas; muestra las pantallas, una foto y la colección; describe cómo se consultan y convierten los datos de las APIs sin bloquear la interfaz y cómo se gestionan errores y permisos; concluye con mejoras como mover las claves a un servidor y ampliar la información de cuidados.
-
-## Importante
-La identificación es una sugerencia probabilística. Confirma las necesidades de cada especie antes de actuar.
