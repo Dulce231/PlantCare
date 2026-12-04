@@ -45,6 +45,16 @@ public class PlantStorageService
         finally { _lock.Release(); }
     }
 
+    public async Task DeleteAllPlantsAsync()
+    {
+        await _lock.WaitAsync();
+        try
+        {
+            await File.WriteAllTextAsync(_filePath, JsonSerializer.Serialize(new List<Plant>(), Options));
+        }
+        finally { _lock.Release(); }
+    }
+
     private async Task<List<Plant>> ReadAsync()
     {
         if (!File.Exists(_filePath)) return new List<Plant>();

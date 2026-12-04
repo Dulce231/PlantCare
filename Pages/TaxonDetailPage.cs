@@ -33,7 +33,7 @@ public class TaxonDetailPage : ContentPage, IQueryAttributable
         }
         else
         {
-            Content = Ui.EmptyState("🤔", "Sin información", "No se recibió la planta seleccionada.");
+            Content = Ui.EmptyState("icon_info.png", "Sin información", "No se recibió la planta seleccionada.");
         }
     }
 
@@ -81,7 +81,7 @@ public class TaxonDetailPage : ContentPage, IQueryAttributable
 
         var children = new List<View> { Ui.Photo(Ui.PlantImage(t.PhotoUrl), 280) };
         if (!string.IsNullOrWhiteSpace(t.DefaultPhoto?.Attribution))
-            children.Add(Ui.Muted($"📸 {t.DefaultPhoto!.Attribution}", 11));
+            children.Add(Ui.Muted($"Foto: {t.DefaultPhoto!.Attribution}", 11));
 
         children.Add(new VerticalStackLayout
         {
@@ -94,14 +94,14 @@ public class TaxonDetailPage : ContentPage, IQueryAttributable
         });
 
         var conservation = t.ConservationStatuses?.FirstOrDefault();
-        var facts = new (string Emoji, string Label, string Value)[]
+        var facts = new (string Icon, string Label, string Value)[]
         {
-            ("🌿", "Familia", PlantDescription.FriendlyFamily(t.AncestorName("family")) is { } friendly
+            ("tab_leaf.png", "Familia", PlantDescription.FriendlyFamily(t.AncestorName("family")) is { } friendly
                 ? $"{friendly} ({t.AncestorName("family")})" : t.AncestorName("family") ?? "—"),
-            ("👀", "Avistamientos", $"Vista {t.ObservationsCount:N0} veces por personas en la naturaleza"),
-            ("🛡️", "¿Está en peligro?", ConservationText(conservation?.Status ?? conservation?.StatusName)),
-            ("📏", "Tipo", t.Rank == "species" ? "Especie" : t.Rank),
-            ("🌎", "En inglés", t.EnglishCommonName ?? "—")
+            ("icon_eye.png", "Avistamientos", $"Vista {t.ObservationsCount:N0} veces por personas en la naturaleza"),
+            ("icon_shield.png", "¿Está en peligro?", ConservationText(conservation?.Status ?? conservation?.StatusName)),
+            ("icon_ruler.png", "Tipo", t.Rank == "species" ? "Especie" : t.Rank),
+            ("icon_globe.png", "En inglés", t.EnglishCommonName ?? "—")
         };
         var grid = new Grid
         {
@@ -111,7 +111,7 @@ public class TaxonDetailPage : ContentPage, IQueryAttributable
         for (var i = 0; i < facts.Length; i++)
         {
             if (i % 2 == 0) grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            grid.Add(FactTile(facts[i].Emoji, facts[i].Label, facts[i].Value), i % 2, i / 2);
+            grid.Add(FactTile(facts[i].Icon, facts[i].Label, facts[i].Value), i % 2, i / 2);
         }
         children.Add(grid);
 
@@ -119,7 +119,7 @@ public class TaxonDetailPage : ContentPage, IQueryAttributable
         children.Add(Ui.DescriptionCard(description, fullDescription));
 
         Button? save = null;
-        save = Ui.PrimaryButton(alreadySaved ? "✓  Guardada en Mis plantas" : "♡  Guardar en Mis plantas", async () =>
+        save = Ui.PrimaryButton(alreadySaved ? "Guardada en Mis plantas" : "Guardar en Mis plantas", async () =>
         {
             await _storage.SavePlantAsync(new Plant
             {
@@ -133,15 +133,15 @@ public class TaxonDetailPage : ContentPage, IQueryAttributable
                 FullDescription = fullDescription,
                 IdentifiedAt = DateTime.Now
             });
-            save!.Text = "✓  Guardada en Mis plantas";
+            save!.Text = "Guardada en Mis plantas";
             save.BackgroundColor = Ui.PrimaryDark;
-        });
+        }, "icon_bookmark.png");
         if (alreadySaved) save.BackgroundColor = Ui.PrimaryDark;
         children.Add(save);
 
         if (!string.IsNullOrWhiteSpace(t.WikipediaUrl))
-            children.Add(Ui.SecondaryButton("🌐  Leer más en Wikipedia",
-                () => Browser.Default.OpenAsync(t.WikipediaUrl!, BrowserLaunchMode.SystemPreferred)));
+            children.Add(Ui.SecondaryButton("Leer más en Wikipedia",
+                () => Browser.Default.OpenAsync(t.WikipediaUrl!, BrowserLaunchMode.SystemPreferred), "icon_book.png"));
 
         Content = new ScrollView { Content = Ui.Stack(children.ToArray()) };
         _detailLoaded = true;
@@ -162,12 +162,12 @@ public class TaxonDetailPage : ContentPage, IQueryAttributable
         var other => other
     };
 
-    private static Border FactTile(string emoji, string label, string value) => Ui.Card(new VerticalStackLayout
+    private static Border FactTile(string iconSource, string label, string value) => Ui.Card(new VerticalStackLayout
     {
-        Spacing = 4,
+        Spacing = 8,
         Children =
         {
-            new Label { Text = emoji, FontSize = 22 },
+            Ui.Icon(iconSource, 22),
             Ui.Muted(label, 12),
             new Label { Text = value, FontFamily = Ui.Bold, FontSize = 14, TextColor = Ui.Ink,
                 LineBreakMode = LineBreakMode.WordWrap }

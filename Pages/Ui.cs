@@ -41,6 +41,12 @@ public static class Ui
         Text = text, FontSize = 18, FontFamily = Bold, TextColor = Ink, Margin = new Thickness(0, 8, 0, 0)
     };
 
+    public static Image Icon(string source, double size = 24) => new()
+    {
+        Source = source, WidthRequest = size, HeightRequest = size, Aspect = Aspect.AspectFit,
+        HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center
+    };
+
     // Contenedores
     public static Shadow SoftShadow() => new()
     {
@@ -75,14 +81,13 @@ public static class Ui
     };
 
     /// <summary>Fila con ícono redondo, título y texto (usada para cuidados y datos).</summary>
-    public static Border InfoRow(string emoji, string title, string value)
+    public static Border InfoRow(string iconSource, string title, string value)
     {
         var icon = new Border
         {
             WidthRequest = 44, HeightRequest = 44, BackgroundColor = PrimarySoft, StrokeThickness = 0,
             StrokeShape = new RoundRectangle { CornerRadius = 22 },
-            Content = new Label { Text = emoji, FontSize = 20, HorizontalOptions = LayoutOptions.Center,
-                VerticalOptions = LayoutOptions.Center }
+            Content = Icon(iconSource, 22)
         };
         var texts = new VerticalStackLayout
         {
@@ -109,20 +114,21 @@ public static class Ui
     }
 
     // Botones
-    public static Button PrimaryButton(string text, Func<Task> action) =>
-        MakeButton(text, action, Primary, Colors.White, null);
+    public static Button PrimaryButton(string text, Func<Task> action, string? icon = null) =>
+        MakeButton(text, action, Primary, Colors.White, null, icon);
 
-    public static Button SecondaryButton(string text, Func<Task> action) =>
-        MakeButton(text, action, Surface, PrimaryDark, Primary);
+    public static Button SecondaryButton(string text, Func<Task> action, string? icon = null) =>
+        MakeButton(text, action, Surface, PrimaryDark, Primary, icon);
 
-    public static Button DangerButton(string text, Func<Task> action) =>
-        MakeButton(text, action, Surface, Danger, Danger);
+    public static Button DangerButton(string text, Func<Task> action, string? icon = null) =>
+        MakeButton(text, action, Surface, Danger, Danger, icon);
 
-    private static Button MakeButton(string text, Func<Task> action, Color background, Color textColor, Color? border)
+    private static Button MakeButton(string text, Func<Task> action, Color background, Color textColor, Color? border, string? icon)
     {
         var button = new Button
         {
-            Text = text, BackgroundColor = background, TextColor = textColor, FontFamily = Bold, FontSize = 16,
+            Text = text, ImageSource = icon is null ? null : ImageSource.FromFile(icon),
+            BackgroundColor = background, TextColor = textColor, FontFamily = Bold, FontSize = 16,
             CornerRadius = 26, HeightRequest = 54, Padding = new Thickness(20, 0),
             BorderColor = border ?? Colors.Transparent, BorderWidth = border is null ? 0 : 1.5
         };
@@ -178,14 +184,19 @@ public static class Ui
         }
     };
 
-    public static View EmptyState(string emoji, string title, string message, Button? action = null)
+    public static View EmptyState(string iconSource, string title, string message, Button? action = null)
     {
         var stack = new VerticalStackLayout
         {
             Spacing = 10, Padding = 28, VerticalOptions = LayoutOptions.Center,
             Children =
             {
-                new Label { Text = emoji, FontSize = 56, HorizontalOptions = LayoutOptions.Center },
+                new Border
+                {
+                    WidthRequest = 64, HeightRequest = 64, BackgroundColor = PrimarySoft, StrokeThickness = 0,
+                    StrokeShape = new RoundRectangle { CornerRadius = 32 }, HorizontalOptions = LayoutOptions.Center,
+                    Content = Icon(iconSource, 30)
+                },
                 new Label { Text = title, FontSize = 20, FontFamily = Bold, TextColor = Ink,
                     HorizontalTextAlignment = TextAlignment.Center },
                 new Label { Text = message, FontSize = 15, TextColor = InkMuted,
@@ -201,7 +212,8 @@ public static class Ui
     }
 
     public static View ErrorState(string message, Func<Task> retry) =>
-        EmptyState("📡", "No pudimos cargar la información", message, PrimaryButton("🔄  Reintentar", retry));
+        EmptyState("icon_info.png", "No pudimos cargar la información", message,
+            PrimaryButton("Reintentar", retry, "icon_refresh.png"));
 
     /// <summary>Imagen desde un archivo local o desde una URL (plantas guardadas desde Explorar).</summary>
     public static ImageSource? PlantImage(string? path)
@@ -220,8 +232,7 @@ public static class Ui
         StrokeThickness = 0,
         StrokeShape = new RoundRectangle { CornerRadius = radius },
         Content = source is null
-            ? new Label { Text = "🌿", FontSize = height / 3, HorizontalOptions = LayoutOptions.Center,
-                VerticalOptions = LayoutOptions.Center }
+            ? Icon("tab_leaf.png", 48)
             : new Image { Source = source, Aspect = Aspect.AspectFill }
     };
 

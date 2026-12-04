@@ -1,4 +1,4 @@
-# 🌱 PlantCare — .NET MAUI (Android)
+corrige todos # 🌱 PlantCare — .NET MAUI (Android)
 
 PlantCare ayuda a conocer plantas mediante una foto, explorar especies y guardar una colección personal. Es un proyecto educativo para Android; sus identificaciones son orientativas y no sustituyen la asesoría de un especialista.
 
@@ -17,9 +17,60 @@ PlantCare ayuda a conocer plantas mediante una foto, explorar especies y guardar
 | **Explorar** | Lista de especies de iNaturalist con foto, buscador, búsquedas rápidas y carga infinita. Al tocar una planta se abre su detalle (familia, observaciones, conservación, tipo, nombre en inglés y descripción). |
 | **Mis plantas** | Cuadrícula con las plantas guardadas. Al tocar una se ve su ficha y se puede eliminar. |
 
-## Capturas y video
+## Capturas de pantalla
 
-Pendientes de capturar en un teléfono o emulador: Inicio, Identificar (foto y resultado), Explorar (lista y detalle) y Mis plantas. Añade las imágenes a este repositorio y enlázalas aquí junto al video de demostración de 2 a 3 minutos.
+Para agregar tus imágenes, crea la carpeta `docs/capturas` en el repositorio y guarda cada captura con el nombre indicado. Después, en este archivo, elimina `<!--` y `-->` de la línea correspondiente para que se muestre la imagen. Si usas otro nombre o formato, actualiza también la ruta.
+
+### Inicio
+
+Archivo: `docs/capturas/inicio.png`
+
+<!-- ![Pantalla de inicio de PlantCare](docs/capturas/inicio.png) -->
+
+### Identificar planta
+
+Archivo: `docs/capturas/identificar.png`
+
+<!-- ![Pantalla para identificar una planta](docs/capturas/identificar.png) -->
+
+### Resultado de identificación
+
+Archivo: `docs/capturas/galeria.png`
+
+<!-- ![Pantalla para identificar una planta](docs/capturas/galeria.png) -->
+
+Archivo: `docs/capturas/camara.png`
+
+<!-- ![Pantalla para identificar una planta](docs/capturas/camara.png) -->
+
+Archivo: `docs/capturas/resultado.png`
+
+<!-- ![Resultado de la identificación de una planta](docs/capturas/resultado.png) -->
+
+### Explorar especies
+
+Archivo: `docs/capturas/explorar.png`
+
+<!-- ![Pantalla para explorar especies](docs/capturas/explorar.png) -->
+
+### Detalle de una especie
+
+Archivo: `docs/capturas/detalle-especie.png`
+
+<!-- ![Detalle de una especie](docs/capturas/detalle-especie.png) -->
+
+### Mis plantas
+
+Archivo: `docs/capturas/mis-plantas.png`
+
+<!-- ![Colección de plantas guardadas](docs/capturas/mis-plantas.png) -->
+
+### Detalle de una planta guardada
+
+
+## Video de demostración
+
+[Ver video de demostración](docs/PlantCare.mp4)
 
 ## Ejecutar
 

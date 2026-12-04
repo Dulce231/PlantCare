@@ -12,8 +12,8 @@ public class ExplorePage : ContentPage
 {
     private static readonly (string Label, string Query)[] QuickSearches =
     {
-        ("✨ Populares", ""), ("🌹 Rosas", "Rosa"), ("🌵 Cactus", "Cactus"), ("🌸 Orquídeas", "Orchid"),
-        ("🌿 Helechos", "Fern"), ("🌻 Girasoles", "Helianthus"), ("🌳 Robles", "Quercus"), ("🍅 Tomate", "Solanum")
+        ("Populares", ""), ("Rosas", "Rosa"), ("Cactus", "Cactus"), ("Orquídeas", "Orchid"),
+        ("Helechos", "Fern"), ("Girasoles", "Helianthus"), ("Robles", "Quercus"), ("Tomate", "Solanum")
     };
 
     private readonly INaturalistService _api;
@@ -185,7 +185,7 @@ public class ExplorePage : ContentPage
                 : $"{response.TotalResults:N0} resultados para “{_query}”";
 
             Show(_items.Count == 0
-                ? Ui.EmptyState("🔍", "Sin resultados", "No encontramos plantas con ese nombre. Prueba con otra palabra.")
+                ? Ui.EmptyState("tab_search.png", "Sin resultados", "No encontramos plantas con ese nombre. Prueba con otra palabra.")
                 : _list);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }

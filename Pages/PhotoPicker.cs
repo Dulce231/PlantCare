@@ -1,8 +1,7 @@
 namespace PlantCare.Pages;
 
 /// <summary>
-/// Toma o elige una foto. Pide el permiso de cámara en tiempo de ejecución explicando para qué se usa;
-/// si el usuario lo niega, la app sigue funcionando y ofrece la galería o abrir los ajustes.
+/// Toma o elige una foto. Solicita los permisos de cámara y galería cuando se usan esas funciones.
 /// </summary>
 public static class PhotoPicker
 {
@@ -24,6 +23,7 @@ public static class PhotoPicker
             }
             else
             {
+                if (!await EnsureGalleryPermission(page)) return null;
                 var files = await MediaPicker.Default.PickPhotosAsync(Options(1));
                 file = files?.FirstOrDefault();
             }
@@ -71,12 +71,32 @@ public static class PhotoPicker
         Title = "Foto de tu planta"
     };
 
+    private static async Task<bool> EnsureGalleryPermission(Page page)
+    {
+        var accept = await page.DisplayAlertAsync("Acceso a la galería",
+            "PlantCare necesita permiso para leer la foto que elijas de tu galería.",
+            "Continuar", "Ahora no");
+        if (!accept) return false;
+
+        var status = await Permissions.CheckStatusAsync<Permissions.Photos>();
+        if (status == PermissionStatus.Granted) return true;
+
+        status = await Permissions.RequestAsync<Permissions.Photos>();
+        if (status == PermissionStatus.Granted) return true;
+
+        var openSettings = await page.DisplayAlertAsync("Permiso denegado",
+            "Sin acceso a las fotos no podemos usar una imagen de tu galería. Puedes cambiar el permiso en los ajustes de la app.",
+            "Abrir ajustes", "Entendido");
+        if (openSettings) AppInfo.Current.ShowSettingsUI();
+        return false;
+    }
+
     private static async Task<bool> EnsureCameraPermission(Page page)
     {
         var status = await Permissions.CheckStatusAsync<Permissions.Camera>();
         if (status == PermissionStatus.Granted) return true;
 
-        var accept = await page.DisplayAlertAsync("📷 Permiso de cámara",
+        var accept = await page.DisplayAlertAsync("Permiso de cámara",
             "PlantCare usa la cámara para fotografiar tu planta e identificarla. " +
             "La foto se guarda en tu teléfono y, si usas Pl@ntNet, se envía a ese servicio para identificarla.",
             "Continuar", "Ahora no");

@@ -17,7 +17,7 @@ public class IdentifyPage : ContentPage
 
     private static readonly (string Label, string Organ)[] Organs =
     {
-        ("✨ Automático", "auto"), ("🍃 Hoja", "leaf"), ("🌸 Flor", "flower"), ("🍎 Fruto", "fruit"), ("🪵 Tronco", "bark")
+        ("Automático", "auto"), ("Hoja", "leaf"), ("Flor", "flower"), ("Fruto", "fruit"), ("Tronco", "bark")
     };
 
     public IdentifyPage(PlantNetService plantNet)
@@ -49,7 +49,7 @@ public class IdentifyPage : ContentPage
                 Spacing = 8, VerticalOptions = LayoutOptions.Center, HorizontalOptions = LayoutOptions.Center,
                 Children =
                 {
-                    new Label { Text = "📷", FontSize = 52, HorizontalOptions = LayoutOptions.Center },
+                    Ui.Icon("tab_camera.png", 48),
                     new Label { Text = "Toca para tomar una foto", FontFamily = Ui.Bold, FontSize = 16,
                         TextColor = Ui.PrimaryDark, HorizontalOptions = LayoutOptions.Center }
                 }
@@ -78,8 +78,8 @@ public class IdentifyPage : ContentPage
         };
         SelectOrgan("auto");
 
-        var camera = Ui.PrimaryButton("📷  Tomar foto", () => Pick(camera: true));
-        var gallery = Ui.SecondaryButton("🖼  Elegir de la galería", () => Pick(camera: false));
+        var camera = Ui.PrimaryButton("Tomar foto", () => Pick(camera: true), "tab_camera.png");
+        var gallery = Ui.SecondaryButton("Elegir de la galería", () => Pick(camera: false), "icon_gallery.png");
 
         var tips = Ui.Card(new VerticalStackLayout
         {
@@ -87,10 +87,10 @@ public class IdentifyPage : ContentPage
             Children =
             {
                 Ui.Title("Para una mejor identificación", 16),
-                Ui.Body("🍃  Enfoca una sola hoja, flor o fruto."),
-                Ui.Body("☀️  Usa buena luz natural, sin flash."),
-                Ui.Body("🎯  Acércate y evita fondos con otras plantas."),
-                Ui.Body("📸  Usa fotos reales: dibujos o imágenes de tienda dan resultados bajos.")
+                Ui.Body("Enfoca una sola hoja, flor o fruto."),
+                Ui.Body("Usa buena luz natural, sin flash."),
+                Ui.Body("Acércate y evita fondos con otras plantas."),
+                Ui.Body("Usa fotos reales: dibujos o imágenes de tienda dan resultados bajos.")
             }
         });
 
@@ -150,7 +150,7 @@ public class IdentifyPage : ContentPage
             Children =
             {
                 new Image { Source = ImageSource.FromFile(photoPath), Aspect = Aspect.AspectFill },
-                Ui.Chip("📷 Toca para tomar otra", Color.FromArgb("#CC1C2B22"), Colors.White)
+                Ui.Chip("Toca para tomar otra", Color.FromArgb("#CC1C2B22"), Colors.White)
                     .Also(c => { c.VerticalOptions = LayoutOptions.End; c.Margin = 12; })
             }
         };

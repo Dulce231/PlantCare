@@ -29,7 +29,7 @@ public class MainPage : ContentPage
         var greeting = new VerticalStackLayout
         {
             Spacing = 0,
-            Children = { Ui.Muted(Greeting(), 15), Ui.Title("🌱 PlantCare", 30) }
+            Children = { Ui.Muted(Greeting(), 15), Ui.Title("PlantCare", 30) }
         };
 
         Content = new ScrollView
@@ -49,9 +49,9 @@ public class MainPage : ContentPage
 
     private static string Greeting() => DateTime.Now.Hour switch
     {
-        < 12 => "Buenos días 👋",
-        < 19 => "Buenas tardes 👋",
-        _ => "Buenas noches 👋"
+        < 12 => "Buenos días",
+        < 19 => "Buenas tardes",
+        _ => "Buenas noches"
     };
 
     private static View BuildHero()
@@ -62,7 +62,8 @@ public class MainPage : ContentPage
             TextColor = Color.FromArgb("#DDEFE3") };
         var button = new Button
         {
-            Text = "📷  Identificar ahora", BackgroundColor = Colors.White, TextColor = Ui.PrimaryDark,
+            Text = "Identificar ahora", ImageSource = ImageSource.FromFile("tab_camera.png"),
+            BackgroundColor = Colors.White, TextColor = Ui.PrimaryDark,
             FontFamily = Ui.Bold, FontSize = 16, CornerRadius = 24, HeightRequest = 50,
             HorizontalOptions = LayoutOptions.Start, Padding = new Thickness(22, 0), Margin = new Thickness(0, 8, 0, 0)
         };
@@ -79,9 +80,9 @@ public class MainPage : ContentPage
 
     private View BuildQuickActions()
     {
-        var explore = QuickCard("🔎", "Explorar", Ui.Muted("Miles de especies")).OnTap(
+        var explore = QuickCard("tab_search.png", "Explorar", Ui.Muted("Miles de especies")).OnTap(
             () => Shell.Current.GoToAsync("//explorar"));
-        var mine = QuickCard("🌿", "Mi colección", _collectionCount).OnTap(
+        var mine = QuickCard("tab_leaf.png", "Mi colección", _collectionCount).OnTap(
             () => Shell.Current.GoToAsync("//misplantas"));
 
         var grid = new Grid
@@ -94,10 +95,10 @@ public class MainPage : ContentPage
         return grid;
     }
 
-    private static Border QuickCard(string emoji, string title, Label subtitle) => Ui.Card(new VerticalStackLayout
+    private static Border QuickCard(string iconSource, string title, Label subtitle) => Ui.Card(new VerticalStackLayout
     {
-        Spacing = 4,
-        Children = { new Label { Text = emoji, FontSize = 28 }, Ui.Title(title, 17), subtitle }
+        Spacing = 8,
+        Children = { Ui.Icon(iconSource, 28), Ui.Title(title, 17), subtitle }
     });
 
     private static View BuildTip()
@@ -106,7 +107,7 @@ public class MainPage : ContentPage
         return Ui.Card(new VerticalStackLayout
         {
             Spacing = 6,
-            Children = { Ui.Title("💡 Consejo del día", 16), Ui.Body(tip) }
+            Children = { Ui.Title("Consejo del día", 16), Ui.Body(tip) }
         }, 18, Ui.AccentSoft);
     }
 

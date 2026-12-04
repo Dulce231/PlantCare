@@ -12,12 +12,14 @@ public class MyPlantsPage : ContentPage
     private readonly CollectionView _grid;
     private readonly View _empty;
     private readonly Label _count = Ui.Muted("", 15);
+    private readonly Button _deleteAll;
 
     public MyPlantsPage(PlantStorageService storage)
     {
         _storage = storage;
         Title = "Mis plantas";
         this.AsTabRoot();
+        _deleteAll = Ui.DangerButton("Eliminar todas", DeleteAllAsync, "icon_trash.png");
 
         _grid = new CollectionView
         {
@@ -40,11 +42,15 @@ public class MyPlantsPage : ContentPage
             });
         };
 
-        _empty = Ui.EmptyState("🪴", "Tu colección está vacía",
+        _empty = Ui.EmptyState("tab_leaf.png", "Tu colección está vacía",
             "Identifica una planta o búscala en Explorar y guárdala aquí.",
-            Ui.PrimaryButton("📷  Identificar mi primera planta", () => Shell.Current.GoToAsync("//identificar")));
+            Ui.PrimaryButton("Identificar mi primera planta", () => Shell.Current.GoToAsync("//identificar"), "tab_camera.png"));
 
-        var header = new VerticalStackLayout { Spacing = 2, Children = { Ui.Title("Mis plantas"), _count } };
+        var header = new VerticalStackLayout
+        {
+            Spacing = 8,
+            Children = { Ui.Title("Mis plantas"), _count, _deleteAll }
+        };
         var root = new Grid
         {
             Padding = new Thickness(20, 16, 20, 0),
@@ -73,6 +79,21 @@ public class MyPlantsPage : ContentPage
         };
         _empty.IsVisible = plants.Count == 0;
         _grid.IsVisible = plants.Count > 0;
+        _deleteAll.IsVisible = plants.Count > 0;
+    }
+
+    private async Task DeleteAllAsync()
+    {
+        var plants = await _storage.GetPlantsAsync();
+        if (plants.Count == 0) return;
+
+        var confirm = await DisplayAlertAsync("Eliminar todas las plantas",
+            $"¿Quieres eliminar las {plants.Count} plantas guardadas? Esta acción no se puede deshacer.",
+            "Eliminar todas", "Cancelar");
+        if (!confirm) return;
+
+        await _storage.DeleteAllPlantsAsync();
+        await Load();
     }
 
     private static View BuildCard()

@@ -28,7 +28,7 @@ public class ResultPage : ContentPage, IQueryAttributable
     {
         if (!query.TryGetValue("plant", out var value) || value is not Plant plant)
         {
-            Content = Ui.EmptyState("🤔", "Sin información", "No se recibió la planta.");
+            Content = Ui.EmptyState("icon_info.png", "Sin información", "No se recibió la planta.");
             return;
         }
         var saved = query.TryGetValue("saved", out var s) && s is true;
@@ -65,16 +65,16 @@ public class ResultPage : ContentPage, IQueryAttributable
     private void FillDetails(Plant plant)
     {
         var family = PlantDescription.FriendlyFamily(plant.Family);
-        _familySlot.Content = family is null ? null : Ui.Chip($"🌿 {family}");
+        _familySlot.Content = family is null ? null : Ui.Chip(family);
         _nameLabel.Text = plant.CommonName;
         _careSlot.Content = new VerticalStackLayout
         {
             Spacing = 14,
             Children =
             {
-                Ui.InfoRow("💧", "Riego", plant.Watering),
-                Ui.InfoRow("☀️", "Luz", plant.Sunlight),
-                Ui.InfoRow("🌡️", "Temperatura", plant.Temperature)
+                Ui.InfoRow("icon_water.png", "Riego", plant.Watering),
+                Ui.InfoRow("icon_sun.png", "Luz", plant.Sunlight),
+                Ui.InfoRow("icon_thermometer.png", "Temperatura", plant.Temperature)
             }
         };
         _descriptionSlot.Content = Ui.DescriptionCard(plant.Description, plant.FullDescription);
@@ -85,7 +85,7 @@ public class ResultPage : ContentPage, IQueryAttributable
         var children = new List<View> { Ui.Photo(Ui.PlantImage(plant.PhotoPath), 280) };
 
         if (plant.IsDemo)
-            children.Add(Ui.Chip("✨ Resultado de ejemplo (modo demostración)", Ui.AccentSoft, Color.FromArgb("#8A5A00")));
+            children.Add(Ui.Chip("Resultado de ejemplo (modo demostración)", Ui.AccentSoft, Color.FromArgb("#8A5A00")));
 
         var names = new VerticalStackLayout
         {
@@ -166,27 +166,27 @@ public class ResultPage : ContentPage, IQueryAttributable
     private View NewActions(Plant plant)
     {
         Button? save = null;
-        save = Ui.PrimaryButton("♡  Guardar en Mis plantas", async () =>
+        save = Ui.PrimaryButton("Guardar en Mis plantas", async () =>
         {
             await _details; // Se guarda con la descripción completa aunque se toque antes de que termine de cargar.
             await _storage.SavePlantAsync(plant);
-            save!.Text = "✓  Guardada en Mis plantas";
+            save!.Text = "Guardada en Mis plantas";
             save.BackgroundColor = Ui.PrimaryDark;
-        });
-        var another = Ui.SecondaryButton("📷  Identificar otra planta", () => Shell.Current.GoToAsync(".."));
+        }, "icon_bookmark.png");
+        var another = Ui.SecondaryButton("Identificar otra planta", () => Shell.Current.GoToAsync(".."), "tab_camera.png");
         return new VerticalStackLayout { Spacing = 10, Margin = new Thickness(0, 8, 0, 0), Children = { save, another } };
     }
 
     private View SavedActions(Plant plant)
     {
-        var delete = Ui.DangerButton("🗑  Eliminar de Mis plantas", async () =>
+        var delete = Ui.DangerButton("Eliminar de Mis plantas", async () =>
         {
             var confirm = await DisplayAlertAsync("Eliminar planta",
                 $"¿Quieres eliminar {plant.CommonName} de tu colección?", "Eliminar", "Cancelar");
             if (!confirm) return;
             await _storage.DeletePlantAsync(plant.Id);
             await Shell.Current.GoToAsync("..");
-        });
+        }, "icon_trash.png");
         var saved = Ui.Muted($"Guardada el {plant.IdentifiedAt:dd 'de' MMMM 'de' yyyy}");
         saved.HorizontalOptions = LayoutOptions.Center;
         return new VerticalStackLayout { Spacing = 10, Margin = new Thickness(0, 8, 0, 0), Children = { saved, delete } };
